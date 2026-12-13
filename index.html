@@ -32,33 +32,38 @@ h1,h2,h3,p{margin:0}
 <body>
 <style>
 .shell{height:100dvh;display:grid;grid-template-columns:minmax(0,1fr)}
-.phone{position:relative;height:100dvh;overflow:hidden;background:var(--bg)}
+.phone{--nav-height:calc(72px + env(safe-area-inset-bottom));position:relative;height:100dvh;overflow:hidden;background:var(--bg)}
 #scr{height:100%;overflow-y:auto;overscroll-behavior:contain;padding-bottom:calc(28px + env(safe-area-inset-bottom))}
 #scr.full{padding-bottom:0;overflow:hidden}
-@media(min-width:900px){.shell{grid-template-columns:400px 330px;justify-content:center;align-items:start;gap:28px;padding:20px}.phone{height:calc(100dvh - 40px);max-height:880px;border-radius:30px;box-shadow:0 24px 70px rgb(0 0 0/.22)}.dbtn,.dclose{display:none!important}}
-.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;padding:calc(12px + env(safe-area-inset-top)) 16px 10px;background:var(--bg)}
+#scr.overview{height:calc(100% - var(--nav-height));padding-bottom:20px}
+@media(min-width:600px){.shell{grid-template-columns:minmax(0,440px);justify-content:center;align-items:start;padding:20px}.phone{height:calc(100dvh - 40px);max-height:880px;border-radius:26px;box-shadow:0 12px 40px rgb(0 0 0/.13)}}
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;padding:calc(12px + env(safe-area-inset-top)) 16px 10px;background:var(--bg);border-bottom:1px solid var(--line)}
 .brand{font-weight:800;font-size:24px;letter-spacing:-.03em;margin-right:auto}
-.plate{display:inline-flex;height:38px;border:2px solid #111;border-radius:7px;overflow:hidden;background:#fff;color:#111;font-weight:800;font-size:15px;white-space:nowrap}
+.plate{display:inline-flex;height:44px;border:2px solid #111;border-radius:7px;overflow:hidden;background:#fff;color:#111;font-weight:800;font-size:15px;white-space:nowrap}
 .plate .eu{display:grid;place-items:center;background:var(--eu);color:#fff;font-size:10px;padding:0 5px}
 .plate span+span{display:grid;place-items:center;padding:0 9px}
-.chip{height:38px;min-width:44px;padding:0 11px;border-radius:999px;border:1.5px solid var(--line);font-weight:700;font-size:14px}
-.hello{padding:2px 16px 16px}.hello h1{font-size:30px;line-height:1.05;font-weight:800;letter-spacing:-.02em}.hello h1::first-letter{text-transform:uppercase}.hello p{color:var(--mute);margin-top:4px}
-.alert{display:flex;align-items:center;gap:12px;width:calc(100% - 32px);margin:0 16px 8px;padding:14px 14px 14px 16px;border-radius:18px;background:var(--br);color:#fff;text-align:left}
-.alert>span{flex:1;display:grid}.alert b{font-size:19px}.alert small{opacity:.92;font-size:14px}
 h2{font-size:14px;font-weight:700;color:var(--mute);margin:22px 16px 8px}
-.list{margin:0 16px;background:var(--pan);border-radius:18px;overflow:hidden}
-.row{display:flex;align-items:center;gap:12px;padding:12px 12px 12px 16px}.row+.row{border-top:1px solid var(--line)}
-.main{flex:1;display:grid;justify-items:start;text-align:left;gap:2px}
-.main strong{font-size:17px;line-height:1.2}.main small,.card small{color:var(--mute);font-size:14px}
+.overview-title{margin:18px 16px 14px;font-size:26px;line-height:1.15}
+.overview-nav{position:absolute;inset:auto 0 0;z-index:6;height:var(--nav-height);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:8px;padding:6px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--bg)}
+.overview-nav button{padding:4px 6px;border-radius:12px;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;align-items:center;gap:4px 6px;font-size:14px;line-height:1.15;font-weight:700;color:var(--mute)}
+.overview-nav button[aria-current=page]{background:#e8efff;color:var(--eu)}
+.overview-nav .count{display:grid;place-items:center;min-width:22px;min-height:22px;padding:2px 6px;border-radius:999px;background:var(--br);color:#fff;font-size:12px}
 .bd{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--bg);color:var(--mute);white-space:nowrap}
 .bd.over{background:var(--brbg);color:var(--br)}.bd.today,.bd.queued{background:var(--ambg);color:var(--am)}.bd.sent{background:var(--ink);color:var(--pan)}
-.cam{flex:none;width:54px;height:54px;border-radius:15px;background:var(--ink);color:var(--pan);display:grid;place-items:center}
-.empty{display:flex;gap:8px;align-items:center;margin:0 16px;padding:16px;background:var(--pan);border-radius:18px;font-weight:700}
-.card{display:grid;gap:2px;width:calc(100% - 32px);margin:0 16px 10px;padding:14px 16px;background:var(--pan);border-radius:18px;text-align:left}
-.ct{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.ct b{font-size:20px;font-weight:800}.ct span{display:inline-flex;align-items:center;gap:4px;font-weight:700;color:var(--mute);font-size:15px}
-.seg{display:flex;gap:4px;margin-top:10px}.seg i{flex:1;height:6px;border-radius:3px;background:var(--line)}.seg .sent{background:var(--ink)}.seg .over{background:var(--br)}.seg .today,.seg .queued{background:var(--am)}
+.stop-card{display:grid;gap:6px;margin:0 16px 12px;padding:14px;border:1px solid var(--line);border-inline-start:4px solid var(--am);border-radius:16px;background:var(--pan)}
+.stop-card.over{border-inline-start-color:var(--br)}
+.stop-card .bd{justify-self:start}
+.stop-card h2{margin:0;color:var(--ink);font-size:18px;line-height:1.25}
+.stop-card p,.card small,.next-stop small{color:var(--mute);font-size:14px}
+.stop-card .pri{min-height:48px;margin-top:6px}
+.stop-card .no-signature{justify-self:center;min-height:44px;padding:4px 12px;color:var(--ink);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.empty-state{display:grid;justify-items:center;gap:10px;margin:10px 16px 18px;padding:22px 12px;text-align:center}
+.empty-state .check{display:grid;place-items:center;width:68px;height:68px;border-radius:50%;background:#e7f3eb;color:#166534}
+.empty-state strong{font-size:21px}
+.next-stop{display:grid;gap:3px;margin:0 16px;padding:14px;border-radius:12px;background:var(--pan)}
+.card{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:3px 8px;width:calc(100% - 32px);margin:0 16px 10px;padding:14px 16px;background:var(--bg);border:1px solid var(--line);border-radius:12px;text-align:left}
+.card strong{font-size:19px}.card svg{grid-column:2;grid-row:1 / span 3;color:var(--mute)}.card small{grid-column:1}.card .progress{color:var(--ink);font-weight:700}
 .dn summary{margin:18px 16px 8px;font-weight:700;color:var(--mute);font-size:14px;cursor:pointer;min-height:32px}
-.fnote{margin:22px 16px 0;font-size:13px;color:var(--mute)}
 .off{display:flex;align-items:center;gap:8px;padding:9px 16px;background:#8f5a00;color:#fff;font-weight:700;font-size:14px}
 </style>
 <style>
@@ -145,24 +150,23 @@ h2{font-size:14px;font-weight:700;color:var(--mute);margin:22px 16px 8px}
 .toast{position:absolute;z-index:20;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:88%;padding:11px 16px;border-radius:14px;background:var(--ink);color:var(--pan);font-weight:700;text-align:center}
 </style>
 <style>
-.demo{background:var(--pan);border-radius:22px;padding:18px 18px 20px;overflow-y:auto;max-height:calc(100dvh - 40px)}
-.dh{display:flex;align-items:center;justify-content:space-between}.dh h2{margin:0;font-size:22px;color:var(--ink);font-weight:800}
+.demo{margin:0 16px;background:var(--pan);border-radius:16px;padding:16px}
+.settings-demo{margin:18px 16px 0;width:calc(100% - 32px)}
 .dm{font-size:14px;color:var(--mute);margin-top:6px}
 .dg{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}.dg h3{font-size:14px;color:var(--mute);margin-bottom:4px}
 .db{display:block;width:100%;min-height:46px;margin-top:8px;padding:8px 14px;border-radius:13px;border:2px solid var(--ink);font-weight:500;text-align:left;line-height:1.25}
 .d2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.d2 .db{text-align:center;font-weight:700}
 .log{margin:6px 0 0;padding-left:20px;font-size:14px;color:var(--mute);display:grid;gap:6px}
-@media(max-width:899px){.demo{position:fixed;z-index:40;left:0;right:0;bottom:0;max-height:80dvh;border-radius:22px 22px 0 0;box-shadow:0 -12px 40px rgb(0 0 0/.3);padding-bottom:calc(20px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .25s}.demo.open{transform:none}}
 </style>
 <div class="shell">
 <main class="phone" id="phone">
 <div id="scr"><header class="top"><span class="brand">CMR</span></header></div>
+<nav class="overview-nav" id="overview-nav" hidden></nav>
 <button id="push" class="push" data-act="push" hidden></button>
 <div id="toast" class="toast" role="status" hidden></div>
 </main>
-<aside class="demo" id="demo" aria-label="Demo-styring">
-<div class="dh"><h2>Demo-styring</h2><button class="ib dclose" data-act="dclose" aria-label="Luk"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
-<p class="dm">Prototype med eksempeldata. Ingen mails sendes, og billeder bliver i browseren. Kvalitetsgrænserne står i CFG øverst i scriptet. Test-version 0.1.</p>
+<section class="demo" id="demo" hidden>
+<p class="dm">Prototype med eksempeldata. Ingen mails sendes, og billeder bliver i browseren. Kvalitetsgrænserne står i CFG øverst i scriptet. Test-version 0.3.</p>
 <div class="dg"><h3>Mail fra dispo (appen på cc)</h3>
 <button class="db" data-act="d-new">Mail med reg.nr. <b>AX-41207</b></button>
 <button class="db" data-act="d-unk">Mail med ukendt reg.nr. <b>WGM 7K221</b></button></div>
@@ -171,7 +175,7 @@ h2{font-size:14px;font-weight:700;color:var(--mute);margin:22px 16px 8px}
 <div class="dg"><h3>Netværk</h3><button class="db" data-act="d-net" id="dNet"></button></div>
 <div class="dg"><h3>Hændelser</h3><ol class="log" id="dLog"></ol></div>
 <div class="dg"><button class="db" data-act="d-reset">Nulstil demo</button></div>
-</aside>
+</section>
 </div>
 <script>
 {
@@ -187,6 +191,17 @@ ro:{open:"Livrări nefinalizate",trips:"Cursele mele",done:"Curse finalizate",al
 bg:{open:"Незавършени доставки",trips:"Моите курсове",done:"Завършени курсове",allsent:"Всички CMR са изпратени",missing:"Липсва CMR",trip:"Курс",stop:"Точка",booking:"Booking",chartek:"Chartek",truck:"Влекач",trailer:"Полуремарке",otherid:"Друг ID",dispo:"Диспечер",expected:"Очаквано",overdue:"Закъснява",today:"Днес",upcoming:"Предстоящи",sent:"Изпратено",queued:"В опашка",scan:"Сканирай CMR",nosig:"Без подпис",hint:"Цялата товарителница в рамката",shoot:"Снимай",checking:"Проверка на снимката…",qok:"Снимката е ясна",qdark:"Твърде тъмно – потърси повече светлина",qbright:"Твърде много отблясък – наклони листа",qblur:"Размазано – дръж телефона неподвижно",qfill:"Товарителницата трябва да запълни рамката",retake:"Снимай отново",addpage:"Добави страница",next:"Напред",page:"Страница",to:"Получатели",addto:"Добави получател",add:"Добави",note:"Бележка (по желание)",send:"Изпрати",sending:"Изпращане…",sentto:"Изпратено до",queuedtxt:"Запазено – ще се изпрати автоматично при връзка",back:"Към моите курсове",nosigtxt:"Снимай стоката там, където е оставена. Часът и мястото се добавят.",why:"Какво се случи?",r1:"Нямаше никой",r2:"Оставено при портала",r3:"Оставено при вратата",r4:"Получателят отказа да подпише",mytruck:"Моят камион",truckhelp:"Курсовете с тези номера идват при теб автоматично.",lang:"Език",save:"Запази",pushmiss:"Липсва CMR",pushnew:"Нов курс",offline:"Няма връзка – CMR ще се изпрати по-късно",badmail:"Невалиден имейл",photos:"Снимки"},
 uk:{open:"Незавершені доставки",trips:"Мої рейси",done:"Завершені рейси",allsent:"Усі CMR надіслано",missing:"Немає CMR",trip:"Рейс",stop:"Точка",booking:"Booking",chartek:"Chartek",truck:"Тягач",trailer:"Напівпричіп",otherid:"Інший ID",dispo:"Диспетчер",expected:"Очікується",overdue:"Прострочено",today:"Сьогодні",upcoming:"Майбутні",sent:"Надіслано",queued:"У черзі",scan:"Сканувати CMR",nosig:"Без підпису",hint:"Уся накладна в рамці",shoot:"Сфотографувати",checking:"Перевірка фото…",qok:"Фото чітке",qdark:"Занадто темно – знайдіть більше світла",qbright:"Забагато відблисків – нахиліть аркуш",qblur:"Нечітко – тримайте телефон нерухомо",qfill:"Накладна має заповнити рамку",retake:"Перезняти",addpage:"Додати сторінку",next:"Далі",page:"Сторінка",to:"Одержувачі",addto:"Додати одержувача",add:"Додати",note:"Примітка (необов’язково)",send:"Надіслати",sending:"Надсилання…",sentto:"Надіслано",queuedtxt:"Збережено – надішлеться автоматично, коли буде зв’язок",back:"До моїх рейсів",nosigtxt:"Сфотографуйте вантаж там, де його залишено. Час і місце буде додано.",why:"Що сталося?",r1:"Нікого не було",r2:"Залишено біля воріт",r3:"Залишено біля дверей",r4:"Одержувач відмовився підписати",mytruck:"Моє авто",truckhelp:"Рейси з цими номерами надходитимуть вам автоматично.",lang:"Мова",save:"Зберегти",pushmiss:"Немає CMR",pushnew:"Новий рейс",offline:"Немає зв’язку – CMR буде надіслано пізніше",badmail:"Невірна ел. пошта",photos:"Фото"},
 ru:{open:"Незавершённые доставки",trips:"Мои рейсы",done:"Завершённые рейсы",allsent:"Все CMR отправлены",missing:"Нет CMR",trip:"Рейс",stop:"Точка",booking:"Booking",chartek:"Chartek",truck:"Тягач",trailer:"Полуприцеп",otherid:"Другой ID",dispo:"Диспетчер",expected:"Ожидается",overdue:"Просрочено",today:"Сегодня",upcoming:"Предстоящие",sent:"Отправлено",queued:"В очереди",scan:"Сканировать CMR",nosig:"Без подписи",hint:"Вся накладная в рамке",shoot:"Сфотографировать",checking:"Проверка фото…",qok:"Фото чёткое",qdark:"Слишком темно – найдите больше света",qbright:"Слишком много бликов – наклоните лист",qblur:"Нечётко – держите телефон неподвижно",qfill:"Накладная должна заполнить рамку",retake:"Переснять",addpage:"Добавить страницу",next:"Далее",page:"Страница",to:"Получатели",addto:"Добавить получателя",add:"Добавить",note:"Примечание (необязательно)",send:"Отправить",sending:"Отправка…",sentto:"Отправлено",queuedtxt:"Сохранено – отправится автоматически при появлении связи",back:"К моим рейсам",nosigtxt:"Сфотографируйте груз там, где его оставили. Время и место будут добавлены.",why:"Что случилось?",r1:"Никого не было",r2:"Оставлено у ворот",r3:"Оставлено у двери",r4:"Получатель отказался подписать",mytruck:"Моя машина",truckhelp:"Рейсы с этими номерами будут приходить вам автоматически.",lang:"Язык",save:"Сохранить",pushmiss:"Нет CMR",pushnew:"Новый рейс",offline:"Нет связи – CMR будет отправлена позже",badmail:"Неверный e-mail",photos:"Фото"}
+};
+const overviewText={
+da:{tomorrow:'I morgen',next:'Næste',progress:'{sent} af {total} CMR sendt',name:'Navn',of:'af',back:'Tilbage'},
+en:{tomorrow:'Tomorrow',next:'Next',progress:'{sent} of {total} CMRs sent',name:'Name',of:'of',back:'Back'},
+pl:{tomorrow:'Jutro',next:'Następny',progress:'Wysłano {sent} z {total} CMR',name:'Imię i nazwisko',of:'z',back:'Wstecz'},
+lt:{tomorrow:'Rytoj',next:'Kitas',progress:'Išsiųsta {sent} iš {total} CMR',name:'Vardas',of:'iš',back:'Atgal'},
+lv:{tomorrow:'Rīt',next:'Nākamā pietura',progress:'Nosūtīti {sent} no {total} CMR',name:'Vārds',of:'no',back:'Atpakaļ'},
+ro:{tomorrow:'Mâine',next:'Următorul',progress:'{sent} din {total} CMR trimise',name:'Nume',of:'din',back:'Înapoi'},
+bg:{tomorrow:'Утре',next:'Следваща спирка',progress:'Изпратени {sent} от {total} CMR',name:'Име',of:'от',back:'Назад'},
+uk:{tomorrow:'Завтра',next:'Наступна зупинка',progress:'Надіслано {sent} з {total} CMR',name:'Ім’я',of:'з',back:'Назад'},
+ru:{tomorrow:'Завтра',next:'Следующая остановка',progress:'Отправлено {sent} из {total} CMR',name:'Имя',of:'из',back:'Назад'}
 };
 const LANGS=[['da','Dansk','da-DK'],['en','English','en-GB'],['pl','Polski','pl-PL'],['lt','Lietuvių','lt-LT'],['lv','Latviešu','lv-LV'],['ro','Română','ro-RO'],['bg','Български','bg-BG'],['uk','Українська','uk-UA'],['ru','Русский','ru-RU']];
 const IC={
@@ -234,38 +249,91 @@ trips:[
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.trips&&s.me)return s}catch(e){}return fresh()}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 
-let S=load(),view={n:'home'},draft=null,stream=null,live=false;
+let S=load(),view={n:'home'},overview='home',draft=null,stream=null,live=false;
 
 const T=()=>L[S.lang]||L.en;
+const O=()=>overviewText[S.lang]||overviewText.en;
 const loc=()=>(LANGS.find(l=>l[0]===S.lang)||LANGS[1])[2];
-const fd=(o,long)=>{try{return new Intl.DateTimeFormat(loc(),long?{weekday:'long',day:'numeric',month:'long'}:{weekday:'short',day:'numeric',month:'short'}).format(day(o))}catch(e){return dk(o)}};
+const fd=o=>new Intl.DateTimeFormat(loc(),{weekday:'short',day:'numeric',month:'short'}).format(day(o));
 const trip=id=>S.trips.find(t=>t.id===id);
 const st=s=>s.st==='sent'?'sent':s.st==='queued'?'queued':s.d<S.shift?'over':s.d===S.shift?'today':'up';
-const badge=s=>{const t=T(),k=st(s),x={over:`${t.overdue} +${S.shift-s.d}`,today:t.today,up:t.upcoming,sent:t.sent,queued:t.queued}[k];return `<span class="bd ${k}">${esc(x)}</span>`};
+const days=n=>new Intl.NumberFormat(loc(),{style:'unit',unit:'day',unitDisplay:'long'}).format(n);
+function stopStatus(s){
+  const t=T();
+  switch(st(s)){
+    case 'over':return `${S.lang==='da'?'Forsinket':t.overdue} ${days(S.shift-s.d)}`;
+    case 'today':return t.today;
+    case 'sent':return t.sent;
+    case 'queued':return t.queued;
+    default:return s.d===S.shift+1?O().tomorrow:fd(s.d);
+  }
+}
+const badge=s=>`<span class="bd ${st(s)}">${esc(stopStatus(s))}</span>`;
 const newDraft=(kind,t,s)=>({kind,rs:[],cur:null,photos:[],reason:null,note:'',to:new Set([trip(t).dispo]),gps:null,pos:null,queued:false,names:[]});
 
 /* ---------- views ---------- */
 const V={};
-const top=()=>`<header class="top"><span class="brand">CMR</span><button class="plate" data-act="settings" aria-label="${esc(T().mytruck)}"><span class="eu">DK</span><span>${esc(S.me.truck||'—')}</span></button><button class="chip" data-act="settings" aria-label="${esc(T().lang)}">${S.lang.toUpperCase()}</button><button class="chip dbtn" data-act="demo">Demo</button></header>`;
+const top=()=>`<header class="top"><span class="brand">CMR</span><button class="plate" data-act="settings" aria-label="${esc(T().mytruck)}"><span class="eu">DK</span><span>${esc(S.me.truck||'—')}</span></button></header>`;
 const offl=()=>S.online?'':`<div class="off">${ic('off',20)} ${esc(T().offline)}</div>`;
-const bar=v=>`<div class="bar"><button class="ib" data-act="go" data-v="${v}" aria-label="Tilbage">${ic('back')}</button></div>`;
-const row=({tr,s,i})=>`<div class="row"><button class="main" data-act="trip" data-t="${tr.id}">${badge(s)}<strong>${esc(s.nm)}</strong><small>${esc(s.city)} · ${esc(T().trip)} ${tr.id} · ${esc(T().stop)} ${i+1}/${tr.stops.length}</small></button>${s.st==='queued'?'':`<button class="cam" data-act="scan" data-t="${tr.id}" data-s="${i}" aria-label="${esc(T().scan)}">${ic('cam',26)}</button>`}</div>`;
-const card=tr=>{const t=T(),n=tr.stops.filter(s=>s.st==='sent').length,nx=tr.stops.find(s=>s.st!=='sent');
-return `<button class="card" data-act="trip" data-t="${tr.id}"><span class="ct"><b>${esc(t.trip)} ${tr.id}</b><span>${ic('chk',16)} ${n}/${tr.stops.length}</span></span><small>${esc(t.booking)} ${esc(tr.bk)} · ${esc(t.chartek)} ${esc(tr.ch)}</small>${nx?`<small>${esc(nx.city)} · ${esc(t.expected)} ${esc(fd(nx.d))}</small>`:''}<span class="seg">${tr.stops.map(s=>`<i class="${st(s)}"></i>`).join('')}</span></button>`};
+const bar=(v,action='go')=>`<div class="bar"><button class="ib" data-act="${action}" data-v="${v}" aria-label="${esc(O().back)}">${ic('back')}</button></div>`;
+const openStops=()=>S.trips.flatMap(tr=>tr.stops.flatMap((s,i)=>s.st==='sent'?[]:[{tr,s,i}])).sort((a,b)=>a.s.d-b.s.d);
+const needsCmr=({s})=>s.st==='open'&&s.d<=S.shift;
+const isOverview=n=>n==='home'||n==='trips';
 
-V.home=()=>{const t=T(),open=[];
-S.trips.forEach(tr=>tr.stops.forEach((s,i)=>{const k=st(s);if(k==='over'||k==='today'||k==='queued')open.push({tr,s,i,k})}));
-const rank={over:0,today:1,queued:2};open.sort((a,b)=>rank[a.k]-rank[b.k]||a.s.d-b.s.d);
-const over=open.filter(o=>o.k==='over'),active=S.trips.filter(tr=>tr.stops.some(s=>s.st!=='sent')),done=S.trips.filter(tr=>tr.stops.every(s=>s.st==='sent'));
-return `${top()}${offl()}<section class="hello"><h1>${esc(fd(S.shift,true))}</h1><p>${esc(S.me.name)} · ${esc(S.me.vm)}</p></section>
-${over.length?`<button class="alert" data-act="trip" data-t="${over[0].tr.id}">${ic('warn',28)}<span><b>${esc(t.missing)}: ${over.length}</b><small>${esc(over.map(o=>o.s.city).join(', '))}</small></span>${ic('chev')}</button>`:''}
-<h2>${esc(t.open)}</h2>${open.length?`<div class="list">${open.map(row).join('')}</div>`:`<p class="empty">${ic('chk')} ${esc(t.allsent)}</p>`}
-<h2>${esc(t.trips)}</h2>${active.map(card).join('')}
-${done.length?`<details class="dn"><summary>${esc(t.done)} (${done.length})</summary>${done.map(card).join('')}</details>`:''}
-<p class="fnote">Eksempeldata · prototype</p>`};
+function renderOverviewNav(){
+  const nav=$('#overview-nav');
+  nav.hidden=!isOverview(view.n);
+  if(nav.hidden)return;
+  const count=openStops().filter(needsCmr).length;
+  nav.innerHTML=`
+    <button data-act="go" data-v="home"${view.n==='home'?' aria-current="page"':''}>${esc(T().missing)}${count?` <span class="count">${count}</span>`:''}</button>
+    <button data-act="go" data-v="trips"${view.n==='trips'?' aria-current="page"':''}>${esc(T().trips)}</button>`;
+}
 
-V.trip=()=>{const t=T(),tr=trip(view.t);if(!tr)return V.home();const dsp=S.contacts[tr.dispo]||{n:'—'};
-return `${bar('home')}<h1 class="h">${esc(t.trip)} ${tr.id}</h1>
+const stopCard=({tr,s,i})=>{
+  const t=T(),queued=s.st==='queued';
+  return `<article class="stop-card ${st(s)}">
+    ${badge(s)}
+    <h2>${esc(s.nm)}</h2>
+    <p>${esc(s.city)} · ${esc(t.trip)} ${tr.id} · ${esc(t.stop)} ${i+1} ${esc(O().of)} ${tr.stops.length}</p>
+    ${queued?'':`<button class="btn pri" data-act="scan" data-t="${tr.id}" data-s="${i}">${ic('cam',20)} ${esc(t.scan)}</button>
+    <button class="no-signature" data-act="nosig" data-t="${tr.id}" data-s="${i}">${esc(t.nosig)}</button>`}
+  </article>`;
+};
+
+const card=tr=>{
+  const n=tr.stops.filter(s=>s.st==='sent').length;
+  const next=tr.stops.find(s=>s.st==='open');
+  const progress=O().progress.replace('{sent}',n).replace('{total}',tr.stops.length);
+  return `<button class="card" data-act="trip" data-t="${tr.id}">
+    <strong>${esc(T().trip)} ${tr.id}</strong>${ic('chev',20)}
+    ${next?`<small>${esc(O().next)}: ${esc(next.city)} · ${esc(stopStatus(next))}</small>`:''}
+    <small class="progress">${esc(progress)}</small>
+  </button>`;
+};
+
+V.home=()=>{
+  const t=T(),stops=openStops();
+  const missing=stops.filter(needsCmr);
+  const queued=stops.filter(({s})=>s.st==='queued');
+  const next=stops.find(({s})=>s.st==='open'&&s.d>S.shift);
+  return `${top()}${offl()}<h1 class="overview-title">${esc(t.missing)}</h1>
+    ${missing.length?missing.map(stopCard).join(''):queued.length?'':`<div class="empty-state"><span class="check">${ic('chk',36)}</span><strong>${esc(t.allsent)}</strong></div>`}
+    ${queued.map(stopCard).join('')}
+    ${!missing.length&&next?`<div class="next-stop"><b>${esc(O().next)}: ${esc(next.s.city)}</b><small>${esc(stopStatus(next.s))} · ${esc(t.trip)} ${next.tr.id}</small></div>`:''}`;
+};
+
+V.trips=()=>{
+  const t=T();
+  const active=S.trips.filter(tr=>tr.stops.some(s=>s.st!=='sent'));
+  const done=S.trips.filter(tr=>tr.stops.every(s=>s.st==='sent'));
+  return `${top()}${offl()}<h1 class="overview-title">${esc(t.trips)}</h1>
+    ${active.map(card).join('')}
+    ${done.length?`<details class="dn"><summary>${esc(t.done)} (${done.length})</summary>${done.map(card).join('')}</details>`:''}`;
+};
+
+V.trip=()=>{const t=T(),tr=trip(view.t);if(!tr)return V[overview]();const dsp=S.contacts[tr.dispo]||{n:'—'};
+return `${bar(overview)}<h1 class="h">${esc(t.trip)} ${tr.id}</h1>
 <div class="meta"><div><small>${esc(t.booking)}</small><b>${esc(tr.bk)}</b></div><div><small>${esc(t.chartek)}</small><b>${esc(tr.ch)}</b></div><div><small>${esc(t.truck)}</small><b>${esc(tr.truck)}</b></div><div><small>${esc(t.trailer)}</small><b>${esc(tr.trailer)}</b></div><div class="w"><small>${esc(t.dispo)}</small><b>${esc(dsp.n)}</b></div></div>
 <div class="stops">${tr.stops.map((s,i)=>{const k=st(s);
 return `<article class="stp"><span class="num ${k}">${k==='sent'?ic('chk',18):i+1}</span><div><div class="sh">${badge(s)}<small>${esc(t.expected)} ${esc(fd(s.d))}</small></div><strong>${esc(s.nm)}</strong><small>${esc(s.ad)}</small></div>
@@ -275,7 +343,7 @@ ${k==='sent'||k==='queued'?`<p class="sinfo">${s.k==='nosig'?esc(t.nosig)+' · '
 const shead=(back)=>{const t=T(),tr=trip(view.t);return `<div class="sct"><button class="ib" data-act="${back}" aria-label="Tilbage">${ic('back')}</button><span class="tt">${esc(t.trip)} ${tr.id} · ${esc(t.stop)} ${view.s+1}/${tr.stops.length}</span><span class="pgn">${esc(t.page)} ${draft.rs.length+(draft.cur&&!draft.cur.why?0:1)}</span></div>`};
 
 V.scan=()=>{const t=T();
-return `<div class="scanner">${shead(draft.rs.length?'toreview':'totrip')}
+return `<div class="scanner">${shead(draft.rs.length?'toreview':'returnstop')}
 <div class="vf" id="vf"><video id="vid" playsinline muted autoplay></video><div class="frame" id="frame"><i></i><i></i><i></i><i></i></div><p class="hint">${esc(t.hint)}</p></div>
 <div class="scb sc"><button class="side gal" data-act="gallery" aria-label="Galleri">${ic('img',26)}</button><button class="shutter" data-act="shoot" aria-label="${esc(t.shoot)}"></button><button class="side tor" id="torch" data-act="torch" aria-label="Lys" hidden>${ic('bolt',26)}</button></div>
 <input type="file" id="file" accept="image/*" capture="environment" hidden><input type="file" id="gfile" accept="image/*" hidden></div>`};
@@ -310,10 +378,10 @@ return `${bar(ns?'nosig':'review')}${offl()}<h1 class="h">${esc(ns?t.nosig:t.sen
 <div class="foot"><button class="btn pri" id="sendb" data-act="send" ${draft.to.size?'':'disabled'}>${ic('send')} ${esc(t.send)}</button></div>`};
 
 V.done=()=>{const t=T(),q=draft.queued;
-return `<div class="donev"><span class="big ${q?'q':''}">${ic(q?'clock':'chk',48)}</span><h1 class="h">${esc(q?t.queued:t.sent)}</h1><p>${esc(q?t.queuedtxt:t.sentto+': '+draft.names.join(', '))}</p><small class="proto">Prototype – der er ikke sendt nogen mail.</small><button class="btn pri" data-act="go" data-v="home">${esc(t.back)}</button></div>`};
+return `<div class="donev"><span class="big ${q?'q':''}">${ic(q?'clock':'chk',48)}</span><h1 class="h">${esc(q?t.queued:t.sent)}</h1><p>${esc(q?t.queuedtxt:t.sentto+': '+draft.names.join(', '))}</p><small class="proto">Prototype – der er ikke sendt nogen mail.</small><button class="btn pri" data-act="go" data-v="${overview}">${esc(overview==='home'?t.missing:t.back)}</button></div>`};
 
 V.nosig=()=>{const t=T(),tr=trip(view.t),s=tr.stops[view.s];
-return `${bar('trip')}<h1 class="h">${esc(t.nosig)}</h1><p class="sub">${esc(t.trip)} ${tr.id} · ${esc(t.stop)} ${view.s+1}/${tr.stops.length} · ${esc(s.city)}</p><p class="lead">${esc(t.nosigtxt)}</p>
+return `${bar('', 'returnstop')}<h1 class="h">${esc(t.nosig)}</h1><p class="sub">${esc(t.trip)} ${tr.id} · ${esc(t.stop)} ${view.s+1}/${tr.stops.length} · ${esc(s.city)}</p><p class="lead">${esc(t.nosigtxt)}</p>
 <div class="pg">${draft.photos.map((u,i)=>`<div class="ph"><img src="${u}" alt=""><button class="rm" data-act="rmph" data-i="${i}" aria-label="Fjern">${ic('x',18)}</button></div>`).join('')}<button class="addph" data-act="pshoot">${ic('cam',30)}<span>${esc(t.shoot)}</span></button></div>
 <small class="proto pad">${draft.gps?'Position: telefonens GPS':'Position simuleres i prototypen'}</small>
 <h2>${esc(t.why)}</h2><div class="rc">${['r1','r2','r3','r4'].map(k=>`<button class="${draft.reason===k?'on':''}" data-act="reason" data-k="${k}" aria-pressed="${draft.reason===k}"><b>${esc(t[k])}</b></button>`).join('')}</div>
@@ -322,10 +390,13 @@ return `${bar('trip')}<h1 class="h">${esc(t.nosig)}</h1><p class="sub">${esc(t.t
 <div class="foot"><button class="btn pri" data-act="tosend" ${draft.photos.length?'':'disabled'}>${esc(t.next)} ${ic('chev')}</button></div>`};
 
 V.settings=()=>{const t=T(),m=S.me;
-return `${bar('home')}<h1 class="h">${esc(t.mytruck)}</h1><p class="lead">${esc(t.truckhelp)}</p>
+return `${bar(overview)}<h1 class="h">${esc(t.mytruck)}</h1><p class="sub">${esc(O().name)}: ${esc(m.name)} · ${esc(m.vm)}</p><p class="lead">${esc(t.truckhelp)}</p>
 <form id="setf" class="fs"><label>${esc(t.truck)}<input name="truck" value="${esc(m.truck)}" autocapitalize="characters"></label><label>${esc(t.trailer)}<input name="trailer" value="${esc(m.trailer)}" autocapitalize="characters"></label><label>${esc(t.otherid)}<input name="other" value="${esc(m.other)}" autocapitalize="characters"></label>
 <fieldset><legend>${esc(t.lang)}</legend>${LANGS.map(([c,n])=>`<label class="lr"><input type="radio" name="lang" value="${c}" ${S.lang===c?'checked':''}><span>${esc(n)}</span></label>`).join('')}</fieldset>
-<button class="btn pri" type="submit">${esc(t.save)}</button></form>`};
+<button class="btn pri" type="submit">${esc(t.save)}</button></form>
+<button class="btn sec settings-demo" data-act="go" data-v="demo">Demo</button>`};
+
+V.demo=()=>`${bar('settings')}<h1 class="overview-title">Demo</h1><div id="demoHost"></div>`;
 
 /* ---------- camera + quality check ---------- */
 async function cam(){stopCam();const vf=$('#vf'),v=$('#vid');if(!v)return;
@@ -385,22 +456,39 @@ S.trips.unshift(tr);save();log(`Tur ${id}: ${plate} → ${norm(plate)} matcher $
 push(T().pushnew,`${T().trip} ${id} · ${tr.stops.map(s=>s.city).join(' → ')}`,id);soft()}
 function dUnk(){const id=String(S.n++);log(`Tur ${id}: WGM 7K221 → WGM7K221 matcher ingen chauffør. Mette Lund får mailen "Hvem kører tur ${id}?" med én knap pr. chauffør.`)}
 function dNet(){S.online=!S.online;if(S.online){const sent=[];S.trips.forEach(tr=>tr.stops.forEach((s,i)=>{if(s.st==='queued'){s.st='sent';sent.push(`${tr.id}/${i+1}`)}}));if(sent.length){toast(`${T().sent}: ${sent.join(', ')}`);log(`Net igen: ${sent.length} CMR fra køen er sendt`)}}save();soft();renderDemo()}
-function renderDemo(){$('#dDate').textContent=new Intl.DateTimeFormat('da-DK',{weekday:'long',day:'numeric',month:'long'}).format(day(S.shift))+(S.shift?` (+${S.shift})`:'');
-$('#dNet').innerHTML=S.online?'<b>Online</b> · tryk for at gå offline':'<b>Offline</b> · tryk for at gå online';
-$('#dLog').innerHTML=S.log.length?S.log.map(l=>`<li>${esc(l)}</li>`).join(''):'<li>Ingen endnu</li>'}
+function renderDemo(){demo.querySelector('#dDate').textContent=new Intl.DateTimeFormat('da-DK',{weekday:'long',day:'numeric',month:'long'}).format(day(S.shift))+(S.shift?` (+${S.shift})`:'');
+demo.querySelector('#dNet').innerHTML=S.online?'<b>Online</b> · tryk for at gå offline':'<b>Offline</b> · tryk for at gå online';
+demo.querySelector('#dLog').innerHTML=S.log.length?S.log.map(l=>`<li>${esc(l)}</li>`).join(''):'<li>Ingen endnu</li>'}
 
 /* ---------- navigation ---------- */
-function R(reset){const y=scr.scrollTop;scr.className=view.n==='scan'||view.n==='review'?'full':'';scr.innerHTML=V[view.n]();scr.scrollTop=reset?0:y;if(view.n==='scan')cam()}
-function go(n,o){if(view.n==='scan'&&n!=='scan')stopCam();view=Object.assign({},view,o||{},{n});$('.busy')?.remove();R(true)}
+function R(reset){
+  const y=scr.scrollTop;
+  scr.className=isOverview(view.n)?'overview':view.n==='scan'||view.n==='review'?'full':'';
+  scr.innerHTML=V[view.n]();
+  if(view.n==='demo'){
+    $('#demoHost').append(demo);
+    demo.hidden=false;
+  }
+  renderOverviewNav();
+  scr.scrollTop=reset?0:y;
+  if(view.n==='scan')cam();
+}
+function go(n,o){
+  if(view.n==='scan'&&n!=='scan')stopCam();
+  if(isOverview(n))overview=n;
+  view=Object.assign({},view,o||{},{n});
+  $('.busy')?.remove();
+  R(true);
+}
 function soft(){if(view.n!=='scan'&&view.n!=='review')R()}
 
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,d=b.dataset;
 switch(a){
 case 'go':go(d.v);break;
 case 'trip':draft=null;go('trip',{t:d.t});break;
-case 'totrip':draft=null;go('trip');break;
-case 'scan':draft=newDraft('cmr',d.t,+d.s);go('scan',{t:d.t,s:+d.s});break;
-case 'nosig':draft=newDraft('nosig',d.t,+d.s);go('nosig',{t:d.t,s:+d.s});getPos();break;
+case 'returnstop':draft=null;go(view.from);break;
+case 'scan':draft=newDraft('cmr',d.t,+d.s);go('scan',{t:d.t,s:+d.s,from:view.n});break;
+case 'nosig':draft=newDraft('nosig',d.t,+d.s);go('nosig',{t:d.t,s:+d.s,from:view.n});getPos();break;
 case 'shoot':shoot();break;
 case 'gallery':$('#gfile')?.click();break;
 case 'torch':torch();break;
@@ -414,15 +502,13 @@ case 'pshoot':$('#pfile')?.click();break;
 case 'rmph':draft.photos.splice(+d.i,1);R();break;
 case 'reason':draft.reason=draft.reason===d.k?null:d.k;R();break;
 case 'settings':go('settings');break;
-case 'demo':demo.classList.add('open');break;
-case 'dclose':demo.classList.remove('open');break;
 case 'push':b.hidden=true;if(d.t){draft=null;go('trip',{t:d.t})}break;
 case 'd-new':dNew();break;
 case 'd-unk':dUnk();break;
 case 'd-day':S.shift++;save();soft();renderDemo();checkPush();break;
 case 'd-today':S.shift=0;save();soft();renderDemo();break;
 case 'd-net':dNet();break;
-case 'd-reset':try{localStorage.removeItem(KEY)}catch(x){}S=fresh();draft=null;stopCam();demo.classList.remove('open');document.documentElement.lang=S.lang;go('home');renderDemo();setTimeout(checkPush,800);break;
+case 'd-reset':try{localStorage.removeItem(KEY)}catch(x){}S=fresh();draft=null;stopCam();document.documentElement.lang=S.lang;go('home');renderDemo();setTimeout(checkPush,800);break;
 }});
 
 document.addEventListener('change',e=>{const el=e.target;
@@ -435,7 +521,7 @@ document.addEventListener('input',e=>{if(e.target.id==='note'&&draft){draft.note
 document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
 if(f.id==='addf'){const v=f.elements.ne.value.trim();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)){$('#err').hidden=false;return}
 let i=S.contacts.findIndex(c=>c.e.toLowerCase()===v.toLowerCase());if(i<0){S.contacts.push({n:v,r:'',e:v});i=S.contacts.length-1}draft.to.add(i);save();R()}
-else if(f.id==='setf'){const g=f.elements;S.me.truck=g.truck.value.trim().toUpperCase();S.me.trailer=g.trailer.value.trim().toUpperCase();S.me.other=g.other.value.trim().toUpperCase();save();go('home');toast('✓ '+T().save)}});
+else if(f.id==='setf'){const g=f.elements;S.me.truck=g.truck.value.trim().toUpperCase();S.me.trailer=g.trailer.value.trim().toUpperCase();S.me.other=g.other.value.trim().toUpperCase();save();go(overview);toast('✓ '+T().save)}});
 
 document.documentElement.lang=S.lang;
 R(true);renderDemo();setTimeout(checkPush,1200);

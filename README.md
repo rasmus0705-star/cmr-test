@@ -1,4 +1,4 @@
-# CMR – test-PWA (v0.1)
+# CMR – test-PWA (v0.3)
 
 Klikbar prototype af chaufførappen. Kører kun i browseren med eksempeldata – der sendes ingen mails.
 
@@ -27,7 +27,7 @@ Klikbar prototype af chaufførappen. Kører kun i browseren med eksempeldata –
 - Lommelygte-knap (vises kun på telefoner, der understøtter det – typisk Android).
 - Galleri-knap: test med billeder du allerede har taget.
 - Uden underskrift, modtagere, mail-preview, sprogskift, offline-kø.
-- Demo-knappen øverst: simulér mail fra dispo, +1 dag (påmindelse), offline.
+- Demo under Min bil (tryk på nummerpladen): simulér mail fra dispo, +1 dag (påmindelse), offline.
 
 ## Justér kvalitetstjekket
 Øverst i scriptet i `index.html`:
