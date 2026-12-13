@@ -1,45 +1,20 @@
-# CMR – test-PWA (v0.3)
+# CMR · Test v1
 
-Klikbar prototype af chaufførappen. Kører kun i browseren med eksempeldata – der sendes ingen mails.
+[Chaufførappen](https://rasmus0705-star.github.io/cmr-test/), [eksempeldemoen](https://rasmus0705-star.github.io/cmr-test/?demo=1) og [dispo-siden](https://rasmus0705-star.github.io/cmr-test/dispo.html) bruger samme GitHub Pages-site. Demoen bruger eksempeldata og simulerer mails. Så længe testforbindelsen ikke er sat op, åbner det almindelige link eksempeldemoen. Den tilsluttede app kræver et personligt chaufførlink.
 
-## Filer
-| Fil | Indhold |
-|---|---|
-| `index.html` | Hele appen (HTML, CSS, JS) |
-| `manifest.webmanifest` | Navn, ikon og farver til "føj til hjemmeskærm" |
-| `sw.js` | Service worker: appen kan åbnes uden net |
-| `icon-192.png`, `icon-512.png`, `apple-touch-icon.png` | Ikoner |
+## Sæt testforbindelsen op
 
-## Læg den på GitHub Pages
-1. Opret et nyt **public** repo på GitHub, fx `cmr-test`.
-2. Upload alle filerne i roden af repoet (Add file → Upload files, eller `git push`).
-3. Settings → Pages → Source: *Deploy from a branch* → Branch: `main` / `(root)` → Save.
-4. Efter et minuts tid ligger den på `https://<brugernavn>.github.io/cmr-test/`.
+1. Kør `supabase/schema.sql`, derefter `supabase/storage.sql`, i et dedikeret Supabase-testprojekt. Tilføj disponentens e-mail med små bogstaver i `dispatchers`. Brug eventuelt tabellens editor. Under **Authentication → URL Configuration** sættes **Site URL** til appens rod og `https://rasmus0705-star.github.io/cmr-test/dispo.html` til en tilladt redirect. Til magic links til eksterne testere skal Auth have en mailleverandør, der kan levere til dem.
+2. Udfyld projektets URL og **publishable**- eller **anon**-nøgle i `config.js`. `CC_DEFAULT` er valgfri. `config.js` er offentlig, så brug kun den offentlige API-nøgle. Ved en ny udgivelse opdateres cachenavnet i `sw.js`.
+3. Opret et Google Apps Script-projekt med Gmail-testkontoen. Kopiér `Code.gs`, `diverParser.gs` og manifestet fra `apps-script/`. Angiv `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `APP_URL`, `ALLOWED_SENDERS` og `ADMIN_EMAIL` i **Script Properties**. Kør `setup()` og godkend Gmail-adgangen. Jobbet sender hverdagsoversigten ved første opnåelige kørsel fra kl. 07.30 dansk tid.
+4. Log ind på dispo-siden. Opret testchaufførerne og kopiér deres personlige links. På en installeret PWA kan chaufføren indsætte hele sit link på adgangsskærmen, hvis browseren og hjemmeskærmsappen har hver sin lokale lagring.
+5. Gennemfør scenarie 1 fra spec’en ved at videresende én testmail fra dispos Outlook med Gmail-testadressen på cc. Kontrollér både chaufførens fane og dispo-siden, før resten af testplanen køres.
 
-## Installér på telefonen
-- **iPhone (Safari):** Åbn linket → Del-knappen → *Føj til hjemmeskærm*.
-- **Android (Chrome):** Åbn linket → menuen ⋮ → *Installer app* / *Føj til startskærm*.
-- Første gang du trykker på *Scan CMR*, spørger telefonen om adgang til kameraet – tryk *Tillad*.
+Apps Script gemmer sin service-nøgle i Script Properties. Brug kun anonymiserede rutemails i det offentlige repository. Oprindelige rutemails håndteres af testkontoen og den private database.
 
-## Hvad der kan testes
-- Live-kamera med ramme over billedet (kræver HTTPS – virker på GitHub Pages, ikke når filen åbnes lokalt).
-- Kvalitetstjek: lys, skarphed og om fragtbrevet fylder rammen. Tallene vises under billedet.
-- Lommelygte-knap (vises kun på telefoner, der understøtter det – typisk Android).
-- Galleri-knap: test med billeder du allerede har taget.
-- Uden underskrift, modtagere, mail-preview, sprogskift, offline-kø.
-- Demo under Min bil (tryk på nummerpladen): simulér mail fra dispo, +1 dag (påmindelse), offline.
+## Detaljer om testen
 
-## Justér kvalitetstjekket
-Øverst i scriptet i `index.html`:
-```js
-const CFG={minLight:80,maxLight:238,maxClip:.45,minFill:.45,minSharp:60};
-```
-- `minSharp` – laveste skarphed før billedet afvises som utydeligt
-- `minLight` / `maxLight` – for mørkt / for lyst (gennemsnit 0–255)
-- `maxClip` – andel helt hvide pixels (genskin)
-- `minFill` – andel lyse pixels i rammen (papiret skal fylde)
-
-## Opdatering
-Når du ændrer filerne: hæv `VERSION` i `sw.js` (fx `cmr-test-v0.2`), så telefonerne henter den nye version. Luk og åbn appen to gange, hvis den gamle stadig vises.
-
-Nulstil eksempeldata: Demo → *Nulstil demo*.
+- Chaufføren kan sende én A4-PDF pr. sending eller JPEG’er med tidsstempel og GPS, når telefonen giver adgang til position. Udbakken gemmer bilag lokalt, indtil Supabase har accepteret indsendelsen.
+- Tildelingslinket åbner en side med chaufførens navn. Tildelingen sker, når disponenten trykker **Bekræft tildeling**. Linket forbruges efter tildeling.
+- `node parser/diverParser.test.js` kører de fem anonymiserede parser-tests.
+- [Spec og testplan](SPEC-cmr-test-v1.md) beskriver de 12 scenarier.

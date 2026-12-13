@@ -6,6 +6,7 @@
 <title>CMR-app prototype</title>
 <meta name="claude:search" content="Klikbar prototype af en mobil webapp, hvor lastbilchauffører scanner CMR-fragtbreve og sender dem til disponenten. Viser ture med flere stop, kamera med ramme og billedkvalitetstjek, levering uden underskrift og sprog til østeuropæiske chauffører. Et demopanel simulerer nye ture, påmindelser og manglende net. Minder om en POD- eller dokumentscanner-app.">
 <link rel="manifest" href="manifest.webmanifest">
+<meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#ffffff">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -44,6 +45,7 @@ h1,h2,h3,p{margin:0}
 .plate span+span{display:grid;place-items:center;padding:0 9px}
 h2{font-size:14px;font-weight:700;color:var(--mute);margin:22px 16px 8px}
 .overview-title{margin:18px 16px 14px;font-size:26px;line-height:1.15}
+.overview-refresh{margin:0 16px 16px}
 .overview-nav{position:absolute;inset:auto 0 0;z-index:6;height:var(--nav-height);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:8px;padding:6px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--bg)}
 .overview-nav button{padding:4px 6px;border-radius:12px;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;align-items:center;gap:4px 6px;font-size:14px;line-height:1.15;font-weight:700;color:var(--mute)}
 .overview-nav button[aria-current=page]{background:#e8efff;color:var(--eu)}
@@ -53,6 +55,12 @@ h2{font-size:14px;font-weight:700;color:var(--mute);margin:22px 16px 8px}
 .stop-card{display:grid;gap:6px;margin:0 16px 12px;padding:14px;border:1px solid var(--line);border-inline-start:4px solid var(--am);border-radius:16px;background:var(--pan)}
 .stop-card.over{border-inline-start-color:var(--br)}
 .stop-card .bd{justify-self:start}
+.stop-card h3{margin:0;color:var(--ink);font-size:17px}
+.stop-group{margin-bottom:20px}
+.stop-group>header{margin:0 16px 8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.stop-group>header h2{margin:0;color:var(--ink);font-size:18px}
+.stop-group>header p{font-size:14px;color:var(--mute);overflow-wrap:anywhere}
+.link-form{display:grid;gap:12px;margin:18px 16px}.link-form a{color:var(--eu)}
 .stop-card h2{margin:0;color:var(--ink);font-size:18px;line-height:1.25}
 .stop-card p,.card small,.next-stop small{color:var(--mute);font-size:14px}
 .stop-card .pri{min-height:48px;margin-top:6px}
@@ -166,7 +174,7 @@ h2{font-size:14px;font-weight:700;color:var(--mute);margin:22px 16px 8px}
 <div id="toast" class="toast" role="status" hidden></div>
 </main>
 <section class="demo" id="demo" hidden>
-<p class="dm">Prototype med eksempeldata. Ingen mails sendes, og billeder bliver i browseren. Kvalitetsgrænserne står i CFG øverst i scriptet. Test-version 0.3.</p>
+<p class="dm">Prototype med eksempeldata. Ingen mails sendes, og billeder bliver i browseren. Kvalitetsgrænserne står i CFG øverst i scriptet. Demo-version 0.3.</p>
 <div class="dg"><h3>Mail fra dispo (appen på cc)</h3>
 <button class="db" data-act="d-new">Mail med reg.nr. <b>AX-41207</b></button>
 <button class="db" data-act="d-unk">Mail med ukendt reg.nr. <b>WGM 7K221</b></button></div>
@@ -177,6 +185,9 @@ h2{font-size:14px;font-weight:700;color:var(--mute);margin:22px 16px 8px}
 <div class="dg"><button class="db" data-act="d-reset">Nulstil demo</button></div>
 </section>
 </div>
+<script src="config.js"></script>
+<script src="driver-api.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js" integrity="sha384-qovJwSBbRDPP5cEjCp8S0UP66wrvnjaa60XMOGzTNanrThcrGfXfnZkvgY8N1KT3" crossorigin="anonymous"></script>
 <script>
 {
 const CFG={minLight:80,maxLight:238,maxClip:.45,minFill:.45,minSharp:60};
@@ -193,15 +204,15 @@ uk:{open:"Незавершені доставки",trips:"Мої рейси",don
 ru:{open:"Незавершённые доставки",trips:"Мои рейсы",done:"Завершённые рейсы",allsent:"Все CMR отправлены",missing:"Нет CMR",trip:"Рейс",stop:"Точка",booking:"Booking",chartek:"Chartek",truck:"Тягач",trailer:"Полуприцеп",otherid:"Другой ID",dispo:"Диспетчер",expected:"Ожидается",overdue:"Просрочено",today:"Сегодня",upcoming:"Предстоящие",sent:"Отправлено",queued:"В очереди",scan:"Сканировать CMR",nosig:"Без подписи",hint:"Вся накладная в рамке",shoot:"Сфотографировать",checking:"Проверка фото…",qok:"Фото чёткое",qdark:"Слишком темно – найдите больше света",qbright:"Слишком много бликов – наклоните лист",qblur:"Нечётко – держите телефон неподвижно",qfill:"Накладная должна заполнить рамку",retake:"Переснять",addpage:"Добавить страницу",next:"Далее",page:"Страница",to:"Получатели",addto:"Добавить получателя",add:"Добавить",note:"Примечание (необязательно)",send:"Отправить",sending:"Отправка…",sentto:"Отправлено",queuedtxt:"Сохранено – отправится автоматически при появлении связи",back:"К моим рейсам",nosigtxt:"Сфотографируйте груз там, где его оставили. Время и место будут добавлены.",why:"Что случилось?",r1:"Никого не было",r2:"Оставлено у ворот",r3:"Оставлено у двери",r4:"Получатель отказался подписать",mytruck:"Моя машина",truckhelp:"Рейсы с этими номерами будут приходить вам автоматически.",lang:"Язык",save:"Сохранить",pushmiss:"Нет CMR",pushnew:"Новый рейс",offline:"Нет связи – CMR будет отправлена позже",badmail:"Неверный e-mail",photos:"Фото"}
 };
 const overviewText={
-da:{tomorrow:'I morgen',next:'Næste',progress:'{sent} af {total} CMR sendt',name:'Navn',of:'af',back:'Tilbage'},
-en:{tomorrow:'Tomorrow',next:'Next',progress:'{sent} of {total} CMRs sent',name:'Name',of:'of',back:'Back'},
-pl:{tomorrow:'Jutro',next:'Następny',progress:'Wysłano {sent} z {total} CMR',name:'Imię i nazwisko',of:'z',back:'Wstecz'},
-lt:{tomorrow:'Rytoj',next:'Kitas',progress:'Išsiųsta {sent} iš {total} CMR',name:'Vardas',of:'iš',back:'Atgal'},
-lv:{tomorrow:'Rīt',next:'Nākamā pietura',progress:'Nosūtīti {sent} no {total} CMR',name:'Vārds',of:'no',back:'Atpakaļ'},
-ro:{tomorrow:'Mâine',next:'Următorul',progress:'{sent} din {total} CMR trimise',name:'Nume',of:'din',back:'Înapoi'},
-bg:{tomorrow:'Утре',next:'Следваща спирка',progress:'Изпратени {sent} от {total} CMR',name:'Име',of:'от',back:'Назад'},
-uk:{tomorrow:'Завтра',next:'Наступна зупинка',progress:'Надіслано {sent} з {total} CMR',name:'Ім’я',of:'з',back:'Назад'},
-ru:{tomorrow:'Завтра',next:'Следующая остановка',progress:'Отправлено {sent} из {total} CMR',name:'Имя',of:'из',back:'Назад'}
+da:{tomorrow:'I morgen',next:'Næste',progress:'{sent} af {total} CMR sendt',name:'Navn',of:'af',back:'Tilbage',from:'Fra',approx:'ca.',refresh:'Opdater'},
+en:{tomorrow:'Tomorrow',next:'Next',progress:'{sent} of {total} CMRs sent',name:'Name',of:'of',back:'Back',from:'From',approx:'approx.',refresh:'Refresh'},
+pl:{tomorrow:'Jutro',next:'Następny',progress:'Wysłano {sent} z {total} CMR',name:'Imię i nazwisko',of:'z',back:'Wstecz',from:'Z',approx:'ok.',refresh:'Odśwież'},
+lt:{tomorrow:'Rytoj',next:'Kitas',progress:'Išsiųsta {sent} iš {total} CMR',name:'Vardas',of:'iš',back:'Atgal',from:'Iš',approx:'apie',refresh:'Atnaujinti'},
+lv:{tomorrow:'Rīt',next:'Nākamā pietura',progress:'Nosūtīti {sent} no {total} CMR',name:'Vārds',of:'no',back:'Atpakaļ',from:'No',approx:'apm.',refresh:'Atjaunināt'},
+ro:{tomorrow:'Mâine',next:'Următorul',progress:'{sent} din {total} CMR trimise',name:'Nume',of:'din',back:'Înapoi',from:'Din',approx:'aprox.',refresh:'Actualizează'},
+bg:{tomorrow:'Утре',next:'Следваща спирка',progress:'Изпратени {sent} от {total} CMR',name:'Име',of:'от',back:'Назад',from:'От',approx:'около',refresh:'Обнови'},
+uk:{tomorrow:'Завтра',next:'Наступна зупинка',progress:'Надіслано {sent} з {total} CMR',name:'Ім’я',of:'з',back:'Назад',from:'З',approx:'прибл.',refresh:'Оновити'},
+ru:{tomorrow:'Завтра',next:'Следующая остановка',progress:'Отправлено {sent} из {total} CMR',name:'Имя',of:'из',back:'Назад',from:'Из',approx:'около',refresh:'Обновить'}
 };
 const LANGS=[['da','Dansk','da-DK'],['en','English','en-GB'],['pl','Polski','pl-PL'],['lt','Lietuvių','lt-LT'],['lv','Latviešu','lv-LV'],['ro','Română','ro-RO'],['bg','Български','bg-BG'],['uk','Українська','uk-UA'],['ru','Русский','ru-RU']];
 const IC={
@@ -220,6 +231,24 @@ bolt:'<path d="M13 3 5 14h6l-1 7 8-11h-6z"/>',
 img:'<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="m4 18 5-5 4 4 3-3 4 4"/>'
 };
 const KEY='cmr-proto-v1';
+const driverTokenKey='cmr-driver-token';
+const addressPattern=/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/;
+const startUrl=new URL(location.href);
+const demoMode=startUrl.searchParams.get('demo')==='1'||(!DriverApi.configured&&!startUrl.searchParams.has('t'));
+function localGet(key){try{return localStorage.getItem(key)}catch{return null}}
+function localSet(key,value){try{localStorage.setItem(key,value)}catch{}}
+const validToken=value=>typeof value==='string'&&/^[a-f0-9]{32,64}$/i.test(value);
+let token=localGet(driverTokenKey);
+const urlToken=startUrl.searchParams.get('t');
+if(startUrl.searchParams.has('t')){
+  token=validToken(urlToken)?urlToken:null;
+  localSet(driverTokenKey,token||'');
+  startUrl.searchParams.delete('t');
+  history.replaceState(null,'',startUrl);
+}
+const cacheKey=()=> 'cmr-driver-data:'+token;
+let remoteData=null, localQueue=new Set(), driverError='', loadingDriver=false, draining=false, uploadNotice='';
+
 const BASE=new Date();BASE.setHours(12,0,0,0);
 const $=q=>document.querySelector(q);
 const scr=$('#scr'),demo=$('#demo');
@@ -247,16 +276,17 @@ trips:[
 {nm:'Hobro Maskinhandel',ad:'Mariagervej 30, 9500 Hobro',city:'Hobro',lat:56.64,lng:9.8,d:-3,st:'sent',sd:-3,at:'16:05',to:['Mette Lund','CMR-postkasse'],pg:3,k:'nosig'}]}
 ]}}
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.trips&&s.me)return s}catch(e){}return fresh()}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function save(){if(demoMode)localSet(KEY,JSON.stringify(S))}
 
-let S=load(),view={n:'home'},overview='home',draft=null,stream=null,live=false;
+let S=demoMode?load():{lang:pickLang(),shift:0,online:navigator.onLine,me:{},contacts:[],trips:[]};
+let view={n:demoMode?'home':'access'},overview='home',draft=null,stream=null,live=false;
 
 const T=()=>L[S.lang]||L.en;
 const O=()=>overviewText[S.lang]||overviewText.en;
 const loc=()=>(LANGS.find(l=>l[0]===S.lang)||LANGS[1])[2];
 const fd=o=>new Intl.DateTimeFormat(loc(),{weekday:'short',day:'numeric',month:'short'}).format(day(o));
 const trip=id=>S.trips.find(t=>t.id===id);
-const st=s=>s.st==='sent'?'sent':s.st==='queued'?'queued':s.d<S.shift?'over':s.d===S.shift?'today':'up';
+const st=s=>s.st==='sent'?'sent':s.st==='queued'?'queued':s.d!=null&&s.d<S.shift?'over':s.d===S.shift?'today':'up';
 const days=n=>new Intl.NumberFormat(loc(),{style:'unit',unit:'day',unitDisplay:'long'}).format(n);
 function stopStatus(s){
   const t=T();
@@ -265,20 +295,162 @@ function stopStatus(s){
     case 'today':return t.today;
     case 'sent':return t.sent;
     case 'queued':return t.queued;
-    default:return s.d===S.shift+1?O().tomorrow:fd(s.d);
+    default:return s.d==null?'—':s.d===S.shift+1?O().tomorrow:fd(s.d);
   }
 }
 const badge=s=>`<span class="bd ${st(s)}">${esc(stopStatus(s))}</span>`;
-const newDraft=(kind,t,s)=>({kind,rs:[],cur:null,photos:[],reason:null,note:'',to:new Set([trip(t).dispo]),gps:null,pos:null,queued:false,names:[]});
+function contactIndex(email,name){
+  email=String(email||'').trim().toLowerCase();
+  if(!addressPattern.test(email))return -1;
+  let index=S.contacts.findIndex(c=>c.e.toLowerCase()===email);
+  if(index<0){S.contacts.push({e:email,n:name||email,r:''});index=S.contacts.length-1}
+  return index;
+}
+function newDraft(kind,t,s){
+  const tr=trip(t);
+  const to=new Set(demoMode?[tr.dispo]:[tr.dispoEmail,...String(DriverApi.config.CC_DEFAULT||'').split(/[;,]/)]
+    .map(email=>contactIndex(email)).filter(i=>i>=0));
+  return {kind,rs:[],cur:null,photos:[],reason:null,note:'',to,gps:null,pos:null,queued:false,names:[],
+    shipmentId:tr.stops[s].shipmentId, deliveredAt:new Date().toISOString()};
+}
+
+function localDay(value){
+  const parts=value?.split('-').map(Number);
+  if(!parts||parts.length!==3)return null;
+  const offset=Date.UTC(parts[0],parts[1]-1,parts[2])-Date.UTC(BASE.getFullYear(),BASE.getMonth(),BASE.getDate());
+  return Math.round(offset/86400000);
+}
+function shipmentAddress(sh,stop){
+  return [stop?.street,stop?.postal||sh.dest].filter(Boolean).join(', ');
+}
+function applyDriverData(){
+  if(!remoteData)return;
+  const {driver,vehicleIds,contacts,trips}=remoteData;
+  const today=new Date();
+  const idOf=kind=>vehicleIds.filter(v=>v.kind===kind).map(v=>v.id).join(', ');
+  const preferred=localGet('cmr-driver-lang:'+driver.id);
+  S.lang=L[preferred]?preferred:driver.lang;
+  S.shift=localDay([today.getFullYear(),p2(today.getMonth()+1),p2(today.getDate())].join('-'));
+  S.me={name:driver.name,vm:driver.hauler,truck:idOf('truck'),trailer:idOf('trailer'),other:idOf('other')};
+  S.contacts=contacts.map(c=>({e:c.email,n:c.name||c.email,r:''}));
+  S.trips=trips.map(tr=>{
+    const route=tr.stops;
+    const stops=tr.shipments.map(sh=>{
+      const stop=route.find(st=>st.id===sh.stopId);
+      const time=[stop?.from?.slice(0,5),stop?.to?.slice(0,5)].filter(Boolean).join('–');
+      const d=localDay(stop?.date);
+      return {
+        shipmentId:sh.id,stopId:stop?.id||'unmatched',seq:stop?.seq,routeSize:route.length,
+        nm:stop?.name||sh.dest||'—',city:stop?.city||sh.dest,ad:shipmentAddress(sh,stop),
+        d,estimated:stop?.dateEstimated,time,comment:stop?.comment,loadingRef:sh.loadingRef,pickupCity:sh.pickupCity,
+        goods:sh.goods,st:sh.status==='sent'?'sent':sh.status==='queued'||localQueue.has(sh.id)?'queued':'open'
+      };
+    });
+    return {id:tr.tripNo, truck:tr.truck,trailer:tr.trailer,dispoEmail:tr.dispoEmail,route,stops};
+  });
+  document.documentElement.lang=S.lang;
+}
+
+function readDriverCache(){
+  try{return JSON.parse(localGet(cacheKey())||'null')}catch{return null}
+}
+function canUpdateDriverView(){
+  return isOverview(view.n)||view.n==='access'||view.n==='trip';
+}
+
+async function refreshDriver(){
+  if(demoMode||!token||!DriverApi.configured||loadingDriver)return;
+  loadingDriver=true;
+  const current=token;
+  try {
+    try{localQueue=new Set((await DriverApi.pending(current)).map(job=>job.shipmentId))}catch{}
+    if(current!==token)return;
+    const data=await DriverApi.rpc('get_driver_data',{p_token:current});
+    if(current!==token)return;
+    remoteData=data;
+    localSet(cacheKey(),JSON.stringify(data));
+    driverError='';
+    S.online=true;
+  } catch(error) {
+    if(current!==token)return;
+    if(error.code==='28000'){
+      localSet(cacheKey(),'');remoteData=null;driverError='Linket er ugyldigt eller udløbet.';
+      localSet(driverTokenKey,'');token=null;
+      go('access');
+    }else{
+      S.online=false;
+      driverError='Kunne ikke hente ture. Prøv igen, når der er forbindelse.';
+    }
+  } finally {
+    loadingDriver=false;
+    if(current===token&&canUpdateDriverView()){
+      if(remoteData){
+        applyDriverData();
+        if(view.n==='access')go('home');else R();
+      }else R();
+    }
+  }
+}
+
+async function drainOutbox(){
+  if(demoMode||!token||!DriverApi.configured||!navigator.onLine||draining)return;
+  draining=true;
+  const current=token;
+  try {
+    const run=async()=>{
+      const jobs=await DriverApi.pending(current);
+      if(!jobs.length)return;
+      for(const job of jobs){
+        if(token!==current)return;
+        try{
+          // A lost submission response can leave the shipment queued and no longer uploadable.
+          // Try the same database request first when every file was previously uploaded.
+          if(!job.uploaded){
+            for(const file of job.files)await DriverApi.upload(file.path,file.blob);
+            job.uploaded=true;
+            await DriverApi.set(job);
+          }
+          await DriverApi.rpc('submit_cmr',job.args);
+          await DriverApi.remove(job.id);
+          // Keep the queued state until a fresh server response replaces it.
+          uploadNotice='';
+        }catch(error){
+          uploadNotice=error.status&&error.status<500?'En CMR afventer upload. Kontakt din disponent, hvis den bliver stående.':'';
+        }
+      }
+      void refreshDriver();
+    };
+    if(navigator.locks)await navigator.locks.request('cmr-outbox:'+current,{ifAvailable:true},lock=>lock?run():undefined);
+    else await run();
+  }catch{uploadNotice='Udbakken kunne ikke åbnes.'}
+  finally{draining=false}
+}
+
 
 /* ---------- views ---------- */
 const V={};
 const top=()=>`<header class="top"><span class="brand">CMR</span><button class="plate" data-act="settings" aria-label="${esc(T().mytruck)}"><span class="eu">DK</span><span>${esc(S.me.truck||'—')}</span></button></header>`;
 const offl=()=>S.online?'':`<div class="off">${ic('off',20)} ${esc(T().offline)}</div>`;
 const bar=(v,action='go')=>`<div class="bar"><button class="ib" data-act="${action}" data-v="${v}" aria-label="${esc(O().back)}">${ic('back')}</button></div>`;
-const openStops=()=>S.trips.flatMap(tr=>tr.stops.flatMap((s,i)=>s.st==='sent'?[]:[{tr,s,i}])).sort((a,b)=>a.s.d-b.s.d);
-const needsCmr=({s})=>s.st==='open'&&s.d<=S.shift;
+const openStops=()=>S.trips.flatMap(tr=>tr.stops.flatMap((s,i)=>s.st==='sent'?[]:[{tr,s,i}]))
+  .sort((a,b)=>(a.s.st==='queued')-(b.s.st==='queued')||(a.s.d??Infinity)-(b.s.d??Infinity));
+const needsCmr=({s})=>s.st==='open'&&s.d!=null&&s.d<=S.shift+(demoMode?0:1);
+const shipmentTitle=s=>s.loadingRef||(s.pickupCity?O().from+' '+s.pickupCity:s.nm);
+const fmtDate=s=>s.d==null?'—':(s.estimated?O().approx+' ':'')+fd(s.d);
+const stopPosition=(tr,s,i)=>demoMode?(i+1)+'/'+tr.stops.length:s.seq?s.seq+'/'+s.routeSize:'—';
+const describeGoods=goods=>goods?[goods.qty==null?'':[goods.qty,goods.unit].filter(Boolean).join(' '),
+  goods.kg==null?'':new Intl.NumberFormat(loc()).format(goods.kg)+' kg'].filter(Boolean).join(' · '):'';
+
 const isOverview=n=>n==='home'||n==='trips';
+
+V.access=()=>`<header class="top"><span class="brand">CMR</span></header>
+  <h1 class="overview-title">Brug linket fra din disponent</h1>
+  <p class="lead">${esc(!DriverApi.configured?'Testforbindelsen er endnu ikke sat op.':driverError||(token?'Henter dine ture…':''))}</p>
+  <form class="link-form" id="link-form">
+    <input class="in" type="url" aria-label="Personligt chaufførlink" placeholder="Indsæt dit personlige link" name="link" required>
+    <button class="btn pri" type="submit">Åbn mine ture</button>
+    <a href="?demo=1">Åbn demo med eksempeldata</a>
+  </form>`;
 
 function renderOverviewNav(){
   const nav=$('#overview-nav');
@@ -291,23 +463,38 @@ function renderOverviewNav(){
 }
 
 const stopCard=({tr,s,i})=>{
-  const t=T(),queued=s.st==='queued';
+  const t=T(),actionable=s.st==='open';
   return `<article class="stop-card ${st(s)}">
     ${badge(s)}
-    <h2>${esc(s.nm)}</h2>
-    <p>${esc(s.city)} · ${esc(t.trip)} ${tr.id} · ${esc(t.stop)} ${i+1} ${esc(O().of)} ${tr.stops.length}</p>
-    ${queued?'':`<button class="btn pri" data-act="scan" data-t="${tr.id}" data-s="${i}">${ic('cam',20)} ${esc(t.scan)}</button>
-    <button class="no-signature" data-act="nosig" data-t="${tr.id}" data-s="${i}">${esc(t.nosig)}</button>`}
+    ${demoMode?`<h2>${esc(s.nm)}</h2><p>${esc(s.city)} · ${esc(t.trip)} ${esc(tr.id)} · ${esc(t.stop)} ${i+1} ${esc(O().of)} ${tr.stops.length}</p>`
+       :`<h3>${esc(shipmentTitle(s))}</h3>${s.goods?`<p>${esc(describeGoods(s.goods))}</p>`:''}`}
+    ${!actionable?'':`<button class="btn pri" data-act="scan" data-t="${esc(tr.id)}" data-s="${i}">${ic('cam',20)} ${esc(t.scan)}</button>
+    <button class="no-signature" data-act="nosig" data-t="${esc(tr.id)}" data-s="${i}">${esc(t.nosig)}</button>`}
   </article>`;
 };
 
+function groupCards(items){
+  if(demoMode)return items.map(stopCard).join('');
+  const groups=new Map();
+  for(const item of items){
+    const key=item.tr.id+':'+item.s.stopId;
+    if(!groups.has(key))groups.set(key,[]);
+    groups.get(key).push(item);
+  }
+  return [...groups.values()].map(group=>{
+    const {tr,s}=group[0];
+    const details=[s.city,T().trip+' '+tr.id,fmtDate(s),s.time].filter(Boolean).join(' · ');
+    return `<section class="stop-group"><header><h2>${esc(s.nm)}</h2><p>${esc(details)}</p>
+      ${s.comment?`<p>${esc(s.comment)}</p>`:''}</header>${group.map(stopCard).join('')}</section>`;
+  }).join('');
+}
 const card=tr=>{
   const n=tr.stops.filter(s=>s.st==='sent').length;
   const next=tr.stops.find(s=>s.st==='open');
   const progress=O().progress.replace('{sent}',n).replace('{total}',tr.stops.length);
-  return `<button class="card" data-act="trip" data-t="${tr.id}">
-    <strong>${esc(T().trip)} ${tr.id}</strong>${ic('chev',20)}
-    ${next?`<small>${esc(O().next)}: ${esc(next.city)} · ${esc(stopStatus(next))}</small>`:''}
+  return `<button class="card" data-act="trip" data-t="${esc(tr.id)}">
+    <strong>${esc(T().trip)} ${esc(tr.id)}</strong>${ic('chev',20)}
+    ${next?`<small>${esc(O().next)}: ${esc(next.city)} · ${esc(next.estimated?fmtDate(next):stopStatus(next))}</small>`:''}
     <small class="progress">${esc(progress)}</small>
   </button>`;
 };
@@ -315,32 +502,54 @@ const card=tr=>{
 V.home=()=>{
   const t=T(),stops=openStops();
   const missing=stops.filter(needsCmr);
-  const queued=stops.filter(({s})=>s.st==='queued');
-  const next=stops.find(({s})=>s.st==='open'&&s.d>S.shift);
+  const queued=stops.filter(({s})=>s.st==='queued'&&(demoMode||s.d==null||s.d<=S.shift+1));
+  const next=stops.find(({s})=>s.st==='open'&&s.d!=null&&!needsCmr({s}));
   return `${top()}${offl()}<h1 class="overview-title">${esc(t.missing)}</h1>
-    ${missing.length?missing.map(stopCard).join(''):queued.length?'':`<div class="empty-state"><span class="check">${ic('chk',36)}</span><strong>${esc(t.allsent)}</strong></div>`}
-    ${queued.map(stopCard).join('')}
-    ${!missing.length&&next?`<div class="next-stop"><b>${esc(O().next)}: ${esc(next.s.city)}</b><small>${esc(stopStatus(next.s))} · ${esc(t.trip)} ${next.tr.id}</small></div>`:''}`;
+    ${!demoMode?`<button class="btn sec sm overview-refresh" data-act="refresh">${esc(O().refresh)}</button>${uploadNotice?`<p class="sub" role="status">${esc(uploadNotice)}</p>`:''}`:''}
+    ${missing.length||queued.length?groupCards([...missing,...queued]):
+      `<div class="empty-state"><span class="check">${ic('chk',36)}</span><strong>${esc(t.allsent)}</strong></div>`}
+    ${!missing.length&&next?`<div class="next-stop"><b>${esc(O().next)}: ${esc(next.s.city)}</b><small>${esc(next.s.estimated?fmtDate(next.s):stopStatus(next.s))} · ${esc(t.trip)} ${esc(next.tr.id)}</small></div>`:''}`;
 };
 
 V.trips=()=>{
   const t=T();
-  const active=S.trips.filter(tr=>tr.stops.some(s=>s.st!=='sent'));
-  const done=S.trips.filter(tr=>tr.stops.every(s=>s.st==='sent'));
+  const pending=S.trips.filter(tr=>tr.stops.some(s=>s.st!=='sent'));
+  const upcoming=demoMode?[]:pending.filter(tr=>tr.stops.every(s=>s.st==='sent'||(s.st==='open'&&s.d!=null&&s.d>S.shift)));
+  const active=pending.filter(tr=>!upcoming.includes(tr));
+  const done=S.trips.filter(tr=>tr.stops.length&&tr.stops.every(s=>s.st==='sent'));
   return `${top()}${offl()}<h1 class="overview-title">${esc(t.trips)}</h1>
     ${active.map(card).join('')}
+    ${upcoming.length?`<h2>${esc(t.upcoming)}</h2>${upcoming.map(card).join('')}`:''}
     ${done.length?`<details class="dn"><summary>${esc(t.done)} (${done.length})</summary>${done.map(card).join('')}</details>`:''}`;
 };
 
-V.trip=()=>{const t=T(),tr=trip(view.t);if(!tr)return V[overview]();const dsp=S.contacts[tr.dispo]||{n:'—'};
+function liveTrip(tr){
+  const t=T();
+  const display=tr.stops.map((s,i)=>({s,i,tr}));
+  return `${bar(overview)}<h1 class="h">${esc(t.trip)} ${esc(tr.id)}</h1>
+    <div class="meta"><div><small>${esc(t.chartek)}</small><b>${esc(tr.id)}</b></div>
+    <div><small>${esc(t.truck)}</small><b>${esc(tr.truck||'—')}</b></div>
+    <div><small>${esc(t.trailer)}</small><b>${esc(tr.trailer||'—')}</b></div>
+    <div><small>${esc(t.dispo)}</small><b>${esc(tr.dispoEmail||'—')}</b></div></div>
+    ${tr.route.map(stop=>{
+      const items=display.filter(({s})=>s.stopId===stop.id);
+      if(items.length)return groupCards(items);
+      return `<section class="stop-group"><header><h2>${esc(stop.name)}</h2>
+        <p>${esc([stop.street,stop.postal,fmtDate({d:localDay(stop.date),estimated:stop.dateEstimated})].filter(Boolean).join(' · '))}</p>
+        ${stop.comment?`<p>${esc(stop.comment)}</p>`:''}</header></section>`;
+    }).join('')}
+    ${groupCards(display.filter(({s})=>s.stopId==='unmatched'))}`;
+}
+
+V.trip=()=>{const t=T(),tr=trip(view.t);if(!tr)return V[overview]();if(!demoMode)return liveTrip(tr);const dsp=S.contacts[tr.dispo]||{n:'—'};
 return `${bar(overview)}<h1 class="h">${esc(t.trip)} ${tr.id}</h1>
 <div class="meta"><div><small>${esc(t.booking)}</small><b>${esc(tr.bk)}</b></div><div><small>${esc(t.chartek)}</small><b>${esc(tr.ch)}</b></div><div><small>${esc(t.truck)}</small><b>${esc(tr.truck)}</b></div><div><small>${esc(t.trailer)}</small><b>${esc(tr.trailer)}</b></div><div class="w"><small>${esc(t.dispo)}</small><b>${esc(dsp.n)}</b></div></div>
 <div class="stops">${tr.stops.map((s,i)=>{const k=st(s);
 return `<article class="stp"><span class="num ${k}">${k==='sent'?ic('chk',18):i+1}</span><div><div class="sh">${badge(s)}<small>${esc(t.expected)} ${esc(fd(s.d))}</small></div><strong>${esc(s.nm)}</strong><small>${esc(s.ad)}</small></div>
 ${k==='sent'||k==='queued'?`<p class="sinfo">${s.k==='nosig'?esc(t.nosig)+' · ':''}${esc(dk(s.sd))} ${esc(s.at)} · ${esc((s.to||[]).join(', '))}${s.pg?` · ${esc(s.k==='nosig'?t.photos:t.page)}: ${s.pg}`:''}</p>`
-:`<div class="acts"><button class="btn pri" data-act="scan" data-t="${tr.id}" data-s="${i}">${ic('cam')} ${esc(t.scan)}</button><button class="btn sec" data-act="nosig" data-t="${tr.id}" data-s="${i}">${ic('box')} ${esc(t.nosig)}</button></div>`}</article>`}).join('')}</div>`};
+:`<div class="acts"><button class="btn pri" data-act="scan" data-t="${esc(tr.id)}" data-s="${i}">${ic('cam')} ${esc(t.scan)}</button><button class="btn sec" data-act="nosig" data-t="${esc(tr.id)}" data-s="${i}">${ic('box')} ${esc(t.nosig)}</button></div>`}</article>`}).join('')}</div>`};
 
-const shead=(back)=>{const t=T(),tr=trip(view.t);return `<div class="sct"><button class="ib" data-act="${back}" aria-label="Tilbage">${ic('back')}</button><span class="tt">${esc(t.trip)} ${tr.id} · ${esc(t.stop)} ${view.s+1}/${tr.stops.length}</span><span class="pgn">${esc(t.page)} ${draft.rs.length+(draft.cur&&!draft.cur.why?0:1)}</span></div>`};
+const shead=(back)=>{const t=T(),tr=trip(view.t);return `<div class="sct"><button class="ib" data-act="${back}" aria-label="Tilbage">${ic('back')}</button><span class="tt">${esc(t.trip)} ${esc(tr.id)} · ${esc(t.stop)} ${esc(stopPosition(tr,tr.stops[view.s],view.s))}</span><span class="pgn">${esc(t.page)} ${draft.rs.length+(draft.cur&&!draft.cur.why?0:1)}</span></div>`};
 
 V.scan=()=>{const t=T();
 return `<div class="scanner">${shead(draft.rs.length?'toreview':'returnstop')}
@@ -358,6 +567,16 @@ ${bad?`<div class="scb"><button class="btn lt" data-act="retake">${ic('cam')} ${
 
 const mail=()=>{const tr=trip(view.t),i=view.s,s=tr.stops[i],D=L.da,ns=draft.kind==='nosig',n=ns?draft.photos.length:draft.rs.length;
 const to=[...draft.to].map(k=>S.contacts[k].e).join(', ');
+if(!demoMode){
+  const ref=s.loadingRef||[s.pickupCity,s.city].filter(Boolean).join(' → ');
+  const subj=[ns?'UDEN UNDERSKRIFT – CMR':'CMR','Tur '+tr.id,ref,tr.truck].filter(Boolean).join(' – ');
+  const lines=['Tur (chartek): '+tr.id,s.loadingRef&&'Loading ref: '+s.loadingRef,
+    'Til: '+[s.nm,s.ad].filter(Boolean).join(', '),'Gods: '+describeGoods(s.goods),
+    'Chauffør: '+[S.me.name,S.me.vm].filter(Boolean).join(' · '),'Køretøj: '+[tr.truck,tr.trailer].filter(Boolean).join(' / '),
+    ns&&draft.reason&&'Årsag: '+D[draft.reason],draft.note&&'Bemærkning: '+draft.note,ns&&draft.pos&&'GPS: '+draft.pos,
+    'Vedhæftet: '+(ns?n+' JPEG':'1 PDF ('+n+(n===1?' side)':' sider)'))];
+  return {to,subj,body:lines.filter(Boolean).join('\n')};
+}
 const subj=`${ns?'UDEN UNDERSKRIFT':'CMR'} – Tur ${tr.id} – Stop ${i+1}/${tr.stops.length} – ${norm(tr.truck)}`;
 const b=[`Tur: ${tr.id}`,`Booking: ${tr.bk}`,`Chartek: ${tr.ch}`,`Trækker: ${tr.truck} · Trailer: ${tr.trailer}`,`Stop ${i+1}/${tr.stops.length}: ${s.nm}, ${s.ad}`,`${ns?'Stillet uden underskrift':'Leveret'}: ${dk(S.shift)} ${hm()}`];
 if(ns&&draft.reason)b.push(`Årsag: ${D[draft.reason]}`);
@@ -369,7 +588,7 @@ return {to,subj,body:b.join('\n')}};
 
 V.send=()=>{const t=T(),tr=trip(view.t),s=tr.stops[view.s],m=mail(),ns=draft.kind==='nosig',imgs=ns?draft.photos:draft.rs.map(r=>r.url);
 return `${bar(ns?'nosig':'review')}${offl()}<h1 class="h">${esc(ns?t.nosig:t.send+' CMR')}</h1>
-<p class="sub">${esc(t.trip)} ${tr.id} · ${esc(t.stop)} ${view.s+1}/${tr.stops.length} · ${esc(s.city)}</p>
+<p class="sub">${esc(t.trip)} ${esc(tr.id)} · ${esc(t.stop)} ${esc(stopPosition(tr,tr.stops[view.s],view.s))} · ${esc(s.city)}</p>
 <h2>${esc(t.to)}</h2><div class="rc">${S.contacts.map((c,i)=>`<button class="${draft.to.has(i)?'on':''}" data-act="rc" data-i="${i}" aria-pressed="${draft.to.has(i)}"><b>${esc(c.n)}</b><small>${esc(c.r?c.r+' · ':'')}${esc(c.e)}</small></button>`).join('')}</div>
 <form class="addr" id="addf" novalidate><input class="in" id="ne" type="email" inputmode="email" autocomplete="email" placeholder="${esc(t.addto)}" aria-label="${esc(t.addto)}"><button class="btn sec sm" type="submit">${ic('plus')} ${esc(t.add)}</button></form>
 <p class="err" id="err" hidden>${esc(t.badmail)}</p>
@@ -378,23 +597,23 @@ return `${bar(ns?'nosig':'review')}${offl()}<h1 class="h">${esc(ns?t.nosig:t.sen
 <div class="foot"><button class="btn pri" id="sendb" data-act="send" ${draft.to.size?'':'disabled'}>${ic('send')} ${esc(t.send)}</button></div>`};
 
 V.done=()=>{const t=T(),q=draft.queued;
-return `<div class="donev"><span class="big ${q?'q':''}">${ic(q?'clock':'chk',48)}</span><h1 class="h">${esc(q?t.queued:t.sent)}</h1><p>${esc(q?t.queuedtxt:t.sentto+': '+draft.names.join(', '))}</p><small class="proto">Prototype – der er ikke sendt nogen mail.</small><button class="btn pri" data-act="go" data-v="${overview}">${esc(overview==='home'?t.missing:t.back)}</button></div>`};
+return `<div class="donev"><span class="big ${q?'q':''}">${ic(q?'clock':'chk',48)}</span><h1 class="h">${esc(q?t.queued:t.sent)}</h1><p>${esc(q?t.queuedtxt:t.sentto+': '+draft.names.join(', '))}</p>${demoMode?`<small class="proto">Prototype – der er ikke sendt nogen mail.</small>`:''}<button class="btn pri" data-act="go" data-v="${overview}">${esc(overview==='home'?t.missing:t.back)}</button></div>`};
 
 V.nosig=()=>{const t=T(),tr=trip(view.t),s=tr.stops[view.s];
-return `${bar('', 'returnstop')}<h1 class="h">${esc(t.nosig)}</h1><p class="sub">${esc(t.trip)} ${tr.id} · ${esc(t.stop)} ${view.s+1}/${tr.stops.length} · ${esc(s.city)}</p><p class="lead">${esc(t.nosigtxt)}</p>
+return `${bar('', 'returnstop')}<h1 class="h">${esc(t.nosig)}</h1><p class="sub">${esc(t.trip)} ${esc(tr.id)} · ${esc(t.stop)} ${esc(stopPosition(tr,tr.stops[view.s],view.s))} · ${esc(s.city)}</p><p class="lead">${esc(t.nosigtxt)}</p>
 <div class="pg">${draft.photos.map((u,i)=>`<div class="ph"><img src="${u}" alt=""><button class="rm" data-act="rmph" data-i="${i}" aria-label="Fjern">${ic('x',18)}</button></div>`).join('')}<button class="addph" data-act="pshoot">${ic('cam',30)}<span>${esc(t.shoot)}</span></button></div>
-<small class="proto pad">${draft.gps?'Position: telefonens GPS':'Position simuleres i prototypen'}</small>
+<small class="proto pad">${draft.gps?'Position: telefonens GPS':demoMode?'Position simuleres i prototypen':''}</small>
 <h2>${esc(t.why)}</h2><div class="rc">${['r1','r2','r3','r4'].map(k=>`<button class="${draft.reason===k?'on':''}" data-act="reason" data-k="${k}" aria-pressed="${draft.reason===k}"><b>${esc(t[k])}</b></button>`).join('')}</div>
 <h2>${esc(t.note)}</h2><textarea id="note" class="ta" rows="2">${esc(draft.note)}</textarea>
 <input type="file" id="pfile" accept="image/*" capture="environment" hidden>
-<div class="foot"><button class="btn pri" data-act="tosend" ${draft.photos.length?'':'disabled'}>${esc(t.next)} ${ic('chev')}</button></div>`};
+<div class="foot"><button class="btn pri" data-act="tosend" ${draft.photos.length&&(demoMode||draft.reason)?'':'disabled'}>${esc(t.next)} ${ic('chev')}</button></div>`};
 
 V.settings=()=>{const t=T(),m=S.me;
-return `${bar(overview)}<h1 class="h">${esc(t.mytruck)}</h1><p class="sub">${esc(O().name)}: ${esc(m.name)} · ${esc(m.vm)}</p><p class="lead">${esc(t.truckhelp)}</p>
-<form id="setf" class="fs"><label>${esc(t.truck)}<input name="truck" value="${esc(m.truck)}" autocapitalize="characters"></label><label>${esc(t.trailer)}<input name="trailer" value="${esc(m.trailer)}" autocapitalize="characters"></label><label>${esc(t.otherid)}<input name="other" value="${esc(m.other)}" autocapitalize="characters"></label>
+return `${bar(overview)}<h1 class="h">${esc(t.mytruck)}</h1><p class="sub">${esc(O().name)}: ${esc(m.name)} · ${esc(m.vm)}</p>${demoMode?`<p class="lead">${esc(t.truckhelp)}</p>`:''}
+<form id="setf" class="fs"><label>${esc(t.truck)}<input name="truck" value="${esc(m.truck)}" autocapitalize="characters" ${demoMode?'':'readonly'}></label><label>${esc(t.trailer)}<input name="trailer" value="${esc(m.trailer)}" autocapitalize="characters" ${demoMode?'':'readonly'}></label><label>${esc(t.otherid)}<input name="other" value="${esc(m.other)}" autocapitalize="characters" ${demoMode?'':'readonly'}></label>
 <fieldset><legend>${esc(t.lang)}</legend>${LANGS.map(([c,n])=>`<label class="lr"><input type="radio" name="lang" value="${c}" ${S.lang===c?'checked':''}><span>${esc(n)}</span></label>`).join('')}</fieldset>
 <button class="btn pri" type="submit">${esc(t.save)}</button></form>
-<button class="btn sec settings-demo" data-act="go" data-v="demo">Demo</button>`};
+${demoMode?`<button class="btn sec settings-demo" data-act="go" data-v="demo">Demo</button>`:''}`};
 
 V.demo=()=>`${bar('settings')}<h1 class="overview-title">Demo</h1><div id="demoHost"></div>`;
 
@@ -428,16 +647,61 @@ function after(r){draft.cur=r;if(!r.why)draft.rs.push(r);go('review')}
 function shoot(){const v=$('#vid');if(live&&v&&v.videoWidth)after(proc(v,v.videoWidth,v.videoHeight,liveCrop()));else{const f=$('#file');if(f)f.click()}}
 const loadImg=f=>new Promise((ok,no)=>{const u=URL.createObjectURL(f),i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=u});
 function busy(){$('.busy')?.remove();$('#phone').insertAdjacentHTML('beforeend',`<div class="busy">${esc(T().checking)}</div>`)}
-function getPos(){try{navigator.geolocation.getCurrentPosition(p=>{if(draft)draft.gps=[p.coords.latitude,p.coords.longitude]},()=>{},{timeout:6000,maximumAge:60000})}catch(e){}}
-function stampImg(img){const k=Math.min(1,1200/Math.max(img.naturalWidth,img.naturalHeight)),w=Math.round(img.naturalWidth*k),h=Math.round(img.naturalHeight*k),c=document.createElement('canvas');c.width=w;c.height=h;
-const x=c.getContext('2d');x.drawImage(img,0,0,w,h);const tr=trip(view.t),s=tr.stops[view.s],gp=draft.gps||[s.lat+(Math.random()-.5)*.0004,s.lng+(Math.random()-.5)*.0004];
-const fs=Math.max(14,Math.round(w*.032)),bh=fs*3.2;x.fillStyle='rgba(0,0,0,.62)';x.fillRect(0,h-bh,w,bh);x.fillStyle='#fff';x.textBaseline='middle';
-x.font=`700 ${fs}px system-ui,sans-serif`;x.fillText(`${dk(S.shift)} ${hm()} · Tur ${tr.id} · Stop ${view.s+1}`,fs*.8,h-bh*.68);
-x.font=`500 ${fs}px system-ui,sans-serif`;x.fillText(`GPS ${gp[0].toFixed(5)}, ${gp[1].toFixed(5)}`,fs*.8,h-bh*.3);
-draft.pos=`${gp[0].toFixed(5)}, ${gp[1].toFixed(5)}`;return c.toDataURL('image/jpeg',.75)}
+function getPos(){const capture=draft;try{navigator.geolocation.getCurrentPosition(p=>{if(draft===capture)capture.gps=[p.coords.latitude,p.coords.longitude]},()=>{},{timeout:6000,maximumAge:60000})}catch(e){}}
+function stampImg(img,capture,tr,s){
+  const k=Math.min(1,1200/Math.max(img.naturalWidth,img.naturalHeight));
+  const w=Math.round(img.naturalWidth*k),h=Math.round(img.naturalHeight*k),c=document.createElement('canvas');
+  c.width=w;c.height=h;
+  const x=c.getContext('2d');
+  x.drawImage(img,0,0,w,h);
+  const gp=capture.gps||(demoMode?[s.lat,s.lng]:null);
+  if(gp)capture.pos=gp.map(value=>value.toFixed(5)).join(', ');
+  const timestamp=new Intl.DateTimeFormat(loc(),{dateStyle:'short',timeStyle:'short'}).format(new Date());
+  const lines=[timestamp+ (capture.pos?' · GPS '+capture.pos:''),T().trip+' '+tr.id+(s.loadingRef?' · '+s.loadingRef:'')];
+  const fs=Math.max(14,Math.round(w*.032)),bh=fs*3.2;
+  x.fillStyle='rgba(0,0,0,.72)';x.fillRect(0,h-bh,w,bh);x.fillStyle='#fff';x.textBaseline='middle';
+  x.font='bold '+fs+'px sans-serif';
+  lines.forEach((line,i)=>x.fillText(line,fs,h-bh+fs*(i+1),Math.max(1,w-2*fs)));
+  return c.toDataURL('image/jpeg',.75);
+}
+
+async function sendLive(button,current){
+  button.disabled=true;
+  button.textContent=T().sending;
+  const currentToken=token, currentStop=trip(view.t).stops[view.s];
+  const recipients=[...current.to].map(i=>S.contacts[i].e);
+  try {
+    const blobs=current.kind==='cmr'?[DriverApi.pdfOf(current.rs.map(page=>page.url))]:
+      await Promise.all(current.photos.map(url=>fetch(url).then(response=>response.blob())));
+    if(blobs.length>20||blobs.some(blob=>blob.size>10*1024*1024)||blobs.reduce((sum,blob)=>sum+blob.size,0)>17*1024*1024){
+      throw new Error('Bilagene er for store. Brug færre sider eller billeder.');
+    }
+    const ext=current.kind==='cmr'?'.pdf':'.jpg';
+    const files=blobs.map(blob=>({blob,path:currentToken+'/'+current.shipmentId+'/'+crypto.randomUUID()+ext}));
+    const args={p_token:currentToken,p_shipment_id:current.shipmentId,p_kind:current.kind,p_files:files.map(file=>file.path),
+      p_recipients:recipients,p_reason:current.reason,p_note:current.note.trim(),
+      p_gps:current.pos||null,p_page_count:current.kind==='cmr'?current.rs.length:current.photos.length,p_delivered_at:current.deliveredAt};
+    if(args.p_recipients.length>10)throw new Error('Vælg højst 10 modtagere.');
+    if(current.kind==='nosig'&&!current.reason)throw new Error('Vælg en årsag.');
+    await DriverApi.enqueue({id:currentToken+':'+current.shipmentId,token:currentToken,shipmentId:current.shipmentId,files,args});
+    if(token===currentToken){
+      localQueue.add(current.shipmentId);
+      currentStop.st='queued';
+      if(draft===current){current.queued=true;current.names=recipients;go('done')}
+      else if(canUpdateDriverView()){applyDriverData();R()}
+    }
+    void drainOutbox();
+  }catch(error){
+    toast(error.name==='ConstraintError'?'Denne sending ligger allerede i udbakken.':error.message||'Kunne ikke gemme CMR.');
+    button.disabled=false;
+    button.textContent=T().send;
+  }
+}
 
 /* ---------- send, push, toast ---------- */
-function send(){if(!draft.to.size)return;const b=$('#sendb'),tr=trip(view.t),s=tr.stops[view.s];
+function send(){if(!draft?.to.size)return;const b=$('#sendb');if(b.disabled)return;
+if(!demoMode){void sendLive(b,draft);return}
+const tr=trip(view.t),s=tr.stops[view.s];
 const fin=q=>{s.st=q?'queued':'sent';s.at=hm();s.sd=S.shift;s.to=[...draft.to].map(i=>S.contacts[i].n);s.pg=draft.kind==='nosig'?draft.photos.length:draft.rs.length;s.k=draft.kind;draft.queued=q;draft.names=s.to;save();go('done')};
 if(!S.online)return fin(true);b.disabled=true;b.textContent=T().sending;setTimeout(()=>fin(false),900)}
 function push(title,body,tid){const p=$('#push');p.innerHTML=`<span class="pi">CMR</span><span class="pt"><b>${esc(title)}</b><span>${esc(body)}</span></span>`;p.dataset.t=tid||'';p.hidden=false;p.style.animation='none';void p.offsetHeight;p.style.animation='';clearTimeout(push.h);push.h=setTimeout(()=>{p.hidden=true},7000)}
@@ -475,7 +739,7 @@ function R(reset){
 }
 function go(n,o){
   if(view.n==='scan'&&n!=='scan')stopCam();
-  if(isOverview(n))overview=n;
+  if(isOverview(n)){overview=n;if(!demoMode)applyDriverData()}
   view=Object.assign({},view,o||{},{n});
   $('.busy')?.remove();
   R(true);
@@ -495,13 +759,14 @@ case 'torch':torch();break;
 case 'retake':if(draft.cur&&!draft.cur.why)draft.rs.pop();draft.cur=null;go('scan');break;
 case 'toreview':draft.cur=draft.rs[draft.rs.length-1];go('review');break;
 case 'addpage':draft.cur=null;go('scan');break;
-case 'tosend':go('send');break;
+case 'tosend':if(demoMode||draft.kind!=='nosig'||draft.reason)go('send');break;
 case 'rc':{const i=+d.i;draft.to.has(i)?draft.to.delete(i):draft.to.add(i);R();break}
 case 'send':send();break;
 case 'pshoot':$('#pfile')?.click();break;
 case 'rmph':draft.photos.splice(+d.i,1);R();break;
 case 'reason':draft.reason=draft.reason===d.k?null:d.k;R();break;
 case 'settings':go('settings');break;
+case 'refresh':void refreshDriver();void drainOutbox();break;
 case 'push':b.hidden=true;if(d.t){draft=null;go('trip',{t:d.t})}break;
 case 'd-new':dNew();break;
 case 'd-unk':dUnk();break;
@@ -512,19 +777,62 @@ case 'd-reset':try{localStorage.removeItem(KEY)}catch(x){}S=fresh();draft=null;s
 }});
 
 document.addEventListener('change',e=>{const el=e.target;
-if((el.id==='file'||el.id==='gfile')&&el.files&&el.files[0]){busy();loadImg(el.files[0]).then(img=>setTimeout(()=>{after(proc(img,img.naturalWidth,img.naturalHeight,null));URL.revokeObjectURL(img.src)},30)).catch(()=>{$('.busy')?.remove()})}
-else if(el.id==='pfile'&&el.files&&el.files.length){Promise.all([...el.files].map(f=>loadImg(f).then(stampImg))).then(us=>{draft.photos.push(...us);R()}).catch(()=>{})}
-else if(el.name==='lang'){const g=$('#setf').elements;S.me.truck=g.truck.value.trim();S.me.trailer=g.trailer.value.trim();S.me.other=g.other.value.trim();S.lang=el.value;document.documentElement.lang=S.lang;save();R()}});
+if((el.id==='file'||el.id==='gfile')&&el.files?.[0]){
+  const capture=draft;busy();
+  loadImg(el.files[0]).then(img=>setTimeout(()=>{
+    if(draft===capture&&view.n==='scan')after(proc(img,img.naturalWidth,img.naturalHeight,null));
+    URL.revokeObjectURL(img.src);
+  },30)).catch(()=>{$('.busy')?.remove()});
+}
+else if(el.id==='pfile'&&el.files?.length){
+  const capture=draft,tr=trip(view.t),s=tr.stops[view.s];
+  Promise.all([...el.files].map(async file=>{
+    const img=await loadImg(file);
+    try{return stampImg(img,capture,tr,s)}finally{URL.revokeObjectURL(img.src)}
+  })).then(photos=>{if(draft===capture&&view.n==='nosig'){capture.photos.push(...photos);R()}}).catch(()=>toast(T().retake));
+}
+else if(el.name==='lang'){
+if(!demoMode){localSet('cmr-driver-lang:'+remoteData.driver.id,el.value);S.lang=el.value;document.documentElement.lang=S.lang;R();return}
+const g=$('#setf').elements;S.me.truck=g.truck.value.trim();S.me.trailer=g.trailer.value.trim();S.me.other=g.other.value.trim();S.lang=el.value;document.documentElement.lang=S.lang;save();R()}});
 
 document.addEventListener('input',e=>{if(e.target.id==='note'&&draft){draft.note=e.target.value;const mb=$('#mbody');if(mb)mb.textContent=mail().body}});
 
 document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
-if(f.id==='addf'){const v=f.elements.ne.value.trim();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)){$('#err').hidden=false;return}
-let i=S.contacts.findIndex(c=>c.e.toLowerCase()===v.toLowerCase());if(i<0){S.contacts.push({n:v,r:'',e:v});i=S.contacts.length-1}draft.to.add(i);save();R()}
-else if(f.id==='setf'){const g=f.elements;S.me.truck=g.truck.value.trim().toUpperCase();S.me.trailer=g.trailer.value.trim().toUpperCase();S.me.other=g.other.value.trim().toUpperCase();save();go(overview);toast('✓ '+T().save)}});
+if(f.id==='link-form'){
+  let value;
+  try{const parsed=new URL(f.elements.link.value);if(parsed.origin===location.origin)value=parsed.searchParams.get('t')}catch{}
+  if(!validToken(value)){toast('Brug hele linket fra din disponent.');return}
+  if(!DriverApi.configured){toast('Testforbindelsen er endnu ikke sat op.');return}
+  if(loadingDriver)return;
+  token=value;localSet(driverTokenKey,token);remoteData=readDriverCache();driverError='';
+  void refreshDriver();void drainOutbox();
+}
+else if(f.id==='addf'){
+  const i=contactIndex(f.elements.ne.value);
+  if(i<0){$('#err').hidden=false;return}
+  draft.to.add(i);save();R();
+}
+else if(f.id==='setf'){if(!demoMode){go(overview);return}const g=f.elements;S.me.truck=g.truck.value.trim().toUpperCase();S.me.trailer=g.trailer.value.trim().toUpperCase();S.me.other=g.other.value.trim().toUpperCase();save();go(overview);toast('✓ '+T().save)}});
 
 document.documentElement.lang=S.lang;
-R(true);renderDemo();setTimeout(checkPush,1200);
+if(demoMode){
+  R(true);renderDemo();setTimeout(checkPush,1200);
+}else{
+  async function startDriver(){
+    if(token&&DriverApi.configured){
+      remoteData=readDriverCache();
+      try{localQueue=new Set((await DriverApi.pending(token)).map(job=>job.shipmentId))}catch{}
+      if(remoteData)go('home');else R(true);
+      void refreshDriver();void drainOutbox();
+    }else R(true);
+  }
+  void startDriver();
+  addEventListener('online',()=>{S.online=true;void drainOutbox();void refreshDriver()});
+  addEventListener('offline',()=>{S.online=false;if(canUpdateDriverView())R()});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){void drainOutbox();void refreshDriver()}});
+  setInterval(()=>{if(!document.hidden)void refreshDriver()},60000);
+  setInterval(()=>{if(!document.hidden)void drainOutbox()},30000);
+}
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>

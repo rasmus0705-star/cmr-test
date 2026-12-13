@@ -1,0 +1,92 @@
+Subject: Driver Instruction Trip 26I99990003
+
+BC11AAA / BC22AAA /
+
+Load: BE-9090 MELLE / BE-9042 GENT / BE-2547 LINT / NL-5015 BS TILBURG
+Unload: DK-9632 MØLDRUP / DK-9550 MARIAGER / DK-8000 AARHUS
+
+Trip in KM: 1185
+
+Loading: 2026/12/10 -
+AFSENDER 1
+TESTSTRAAT 1
+BE-9090 MELLE
+Pickup Mark and No:
+Pickup Comment:
+
+Cargo: 1 IPLL / 1065.00 KG / .500 L
+Content: Beer
+Loading ref:
+Destination: DK-9550 MARIAGER
+
+Loading: 2026/12/08 -
+AFSENDER 2
+TESTSTRAAT 2
+BE-9042 GENT
+Pickup Mark and No: TRO-000001
+Pickup Comment: ANNOUNCE AT WAREHOUSE 35
+
+Cargo: 2 CLL / 136.00 KG / .800 L
+Content:
+Loading ref: TRO-000001
+Destination: DK-8000 AARHUS
+
+Cargo: 2 CLL / 251.00 KG / .600 L
+Content:
+Loading ref: TRO-000002
+Destination: DK-8000 AARHUS
+
+Cargo: 2 CLL / 152.00 KG / .800 L
+Content:
+Loading ref: TRO-000003
+Destination: DK-8000 AARHUS
+
+Loading: 2026/12/09 -
+AFSENDER 3
+TESTSTRAAT 3
+BE-2547 LINT
+Pickup Mark and No:
+Pickup Comment:
+
+Cargo: 4 EUR / 3800.00 KG / 1.600 L
+Content: Beer
+Loading ref:
+Destination: DK-9550 MARIAGER
+
+Loading: 2026/12/10 -
+AFSENDER 4
+TESTSTRAAT 4
+NL-5015 BS TILBURG
+Pickup Mark and No: 40000-11
+Pickup Comment:
+
+Cargo: 32 PLL / 5674.00 KG / 9.000 L
+Content: PACKAING
+Loading ref: 40000-11
+Destination: DK-9632 MØLDRUP
+
+: VIANL2 (ref: )
+
+Delivery: 2026/12/15 -
+MODTAGER 1
+TESTVEJ 1
+DK-9632 MØLDRUP
+Delivery Mark and No: 40000-11
+Delivery Comment:
+
+Delivery: -
+MODTAGER 2
+TESTVEJ 2
+DK-9550 MARIAGER
+Delivery Mark and No:
+Delivery Comment:
+
+Delivery: -
+MODTAGER 3
+TESTVEJ 3
+DK-8000 AARHUS
+Delivery Mark and No: TRO-000001
+Delivery Comment: DKSAFE000000001
+
+
+

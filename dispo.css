@@ -1,0 +1,40 @@
+:root{color-scheme:only light;--ink:#17212b;--blue:#1748a2;--line:#d7e0e9;--soft:#f4f7fa;--muted:#465767;font:16px/1.5 system-ui,sans-serif;color:var(--ink);background:#fff}
+*{box-sizing:border-box}
+body{margin:0}
+[hidden]{display:none!important}
+.masthead{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px max(16px,calc((100vw - 1180px)/2));border-bottom:1px solid var(--line);font-size:20px}
+main{width:min(1180px,100%);margin:0 auto;padding:24px 16px}
+h1{font-size:28px;line-height:1.2;margin:16px 0}
+h2{font-size:20px}
+h3{font-size:17px}
+input,select,button{font:inherit}
+input,select,button,.action{border:1px solid var(--line);border-radius:8px;padding:8px 12px;color:inherit;background:#fff;min-height:44px}
+button,.action{cursor:pointer;font-weight:650}
+button:hover,.action:hover{border-color:var(--blue)}
+button:disabled{opacity:.6;cursor:default}
+.primary{color:#fff;background:var(--blue);border-color:var(--blue)}
+:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+nav,.actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+nav{padding-bottom:12px;border-bottom:1px solid var(--line)}
+nav [aria-current=page]{background:#e8efff;color:var(--blue)}
+form{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+label{display:grid;gap:4px;font-weight:600}
+label.inline{display:flex;gap:8px;align-items:center}
+label.inline input{min-height:0}
+#notice{background:#e8efff;color:#163d76;padding:12px;border-radius:8px;overflow-wrap:anywhere}
+#notice.error,.late{background:#fbe7e5;color:#8f211a}
+.today{background:#fff2d6;color:#704700}
+.pill{display:inline-block;padding:2px 8px;border-radius:8px;font-size:14px;font-weight:700}
+.scroll{overflow:auto}
+table{width:100%;border-collapse:collapse;text-align:left}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--soft);font-size:14px;white-space:nowrap}
+a,.link{color:var(--blue);overflow-wrap:anywhere}
+button.link{border:0;text-align:left;text-decoration:underline;padding:0;min-height:28px}
+fieldset{width:100%;margin:0;border:1px solid var(--line);border-radius:8px;padding:12px}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:10px;width:100%}
+.muted{color:var(--muted)}
+.stop{border:1px solid var(--line);padding:12px;border-radius:8px;margin:12px 0}
+.stop h2,.stop p{margin:4px 0}
+ul{padding-left:22px}
+@media(max-width:600px){.masthead{font-size:17px}main{padding-top:12px}}

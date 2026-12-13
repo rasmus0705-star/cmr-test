@@ -1,0 +1,32 @@
+Subject: Driver Instruction Trip 26I99990009
+
+AAA111 / ZZ111 /
+
+Load: BE-2030 ANTWERPEN
+Unload: DK-6000 KOLDING
+
+Trip in KM: 858
+
+Loading: 2026/12/10 8:00:00-12:00:00
+AFSENDER 1
+TESTSTRAAT 1
+BE-2030 ANTWERPEN
+Pickup Mark and No:
+Pickup Comment: L10000001/TEST1234567
+
+Cargo: 26 PLL / 0 KG / 13.200 L
+Content:
+Loading ref:
+Destination: DK-6000 KOLDING
+
+: VIANL2 (ref: )
+
+Delivery: 2026/12/11 7:00:00-12:00:00
+MODTAGER 1
+TESTVEJ 1
+DK-6000 KOLDING
+Delivery Mark and No:
+Delivery Comment:
+
+
+

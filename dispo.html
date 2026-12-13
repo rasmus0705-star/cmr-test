@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>CMR · Disponent</title>
+<link rel="stylesheet" href="dispo.css">
+<script defer src="config.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.98.0/dist/umd/supabase.js" crossorigin="anonymous"></script>
+<script defer src="dispo.js"></script>
+</head>
+<body>
+<header class="masthead"><b>CMR · Disponent</b><button type="button" id="logout" hidden>Log ud</button></header>
+<main>
+<p id="notice" role="status" hidden></p>
+<section id="login" hidden>
+<h1>Log ind</h1>
+<form id="otp">
+<label>E-mail <input name="email" type="email" autocomplete="email" required></label>
+<button class="primary">Send loginlink</button>
+</form>
+</section>
+<section id="desk" hidden>
+<nav id="views" aria-label="Oversigter">
+<button data-view="missing" aria-current="page">Mangler CMR</button>
+<button data-view="trips">Ture</button>
+<button data-view="drivers">Chauffører</button>
+</nav>
+<div id="content"></div>
+</section>
+</main>
+</body>
+</html>

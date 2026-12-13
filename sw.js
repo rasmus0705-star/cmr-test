@@ -1,39 +1,56 @@
-// CMR test-PWA – service worker
-// Hæv VERSION ved hver ny udgivelse, så telefonerne henter de nye filer.
-const VERSION = 'cmr-test-v0.3';
-const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+// Increment with each release so installed phones get a new app shell.
+const VERSION = 'cmr-test-v1.0';
+const PDF_LIBRARY = 'https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js';
+const ROOT = new URL('./', self.location);
+const INDEX = new URL('index.html', ROOT).href;
+const SHELL = ['./index.html', './config.js', './driver-api.js', './manifest.webmanifest',
+  './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+const shellUrls = new Set(SHELL.map(file => new URL(file, ROOT).href));
 
-self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+self.addEventListener('install', event => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(VERSION);
+    await cache.addAll(SHELL.map(file => new Request(file, { cache: 'reload' })));
+    await cache.add(new Request(PDF_LIBRARY, { mode: 'cors' })).catch(() => {});
+    await self.skipWaiting();
+  })());
 });
 
-self.addEventListener('activate', e => {
-  e.waitUntil(
-    caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k))))
-      .then(() => self.clients.claim())
-  );
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter(key => key.startsWith('cmr-test-') && key !== VERSION).map(key => caches.delete(key)));
+    await self.clients.claim();
+  })());
 });
 
-self.addEventListener('fetch', e => {
-  const req = e.request;
-  if (req.method !== 'GET') return;
-
-  // Selve appen: hent nyeste fra nettet, brug cache når der ikke er net
-  if (req.mode === 'navigate') {
-    e.respondWith(
-      fetch(req)
-        .then(res => { const copy = res.clone(); caches.open(VERSION).then(c => c.put('./index.html', copy)); return res; })
-        .catch(() => caches.match('./index.html'))
-    );
+self.addEventListener('fetch', event => {
+  const request = event.request;
+  if (request.method !== 'GET') return;
+  const url = new URL(request.url);
+  if (request.mode === 'navigate' && url.origin === ROOT.origin &&
+      (url.pathname === ROOT.pathname || url.pathname === new URL(INDEX).pathname)) {
+    event.respondWith((async () => {
+      try {
+        // Navigation may carry a driver token. Never cache the request URL.
+        const response = await fetch(request);
+        if (!response.ok) throw new Error('Navigation unavailable');
+        const cache = await caches.open(VERSION);
+        await cache.put(INDEX, response.clone());
+        return response;
+      } catch {
+        return (await caches.match(INDEX, { cacheName: VERSION })) || Response.error();
+      }
+    })());
     return;
   }
-
-  // Ikoner, manifest, skrifttyper: cache først
-  e.respondWith(
-    caches.match(req).then(hit => hit || fetch(req).then(res => {
-      if (res.ok || res.type === 'opaque') { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); }
-      return res;
-    }))
-  );
+  if (!shellUrls.has(url.href) && url.href !== PDF_LIBRARY) return;
+  event.respondWith((async () => {
+    const cache = await caches.open(VERSION);
+    const cached = await cache.match(request);
+    if (cached) return cached;
+    const response = await fetch(request);
+    if (response.ok) await cache.put(request, response.clone());
+    return response;
+  })());
 });
