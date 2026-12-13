@@ -1,0 +1,16 @@
+{
+  "name": "CMR – test",
+  "short_name": "CMR",
+  "description": "Test af CMR-app: scan fragtbrev og send til disponenten.",
+  "lang": "da",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#e7e4df",
+  "theme_color": "#e7e4df",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
