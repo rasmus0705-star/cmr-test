@@ -6,7 +6,7 @@
 <title>CMR-app prototype</title>
 <meta name="claude:search" content="Klikbar prototype af en mobil webapp, hvor lastbilchauffører scanner CMR-fragtbreve og sender dem til disponenten. Viser ture med flere stop, kamera med ramme og billedkvalitetstjek, levering uden underskrift og sprog til østeuropæiske chauffører. Et demopanel simulerer nye ture, påmindelser og manglende net. Minder om en POD- eller dokumentscanner-app.">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#e7e4df">
+<meta name="theme-color" content="#ffffff">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -17,11 +17,10 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--bg2:light-dark(#d4cfc7,#0e0d0b);--pan:light-dark(#fff,#24211e);--ink:light-dark(#14110f,#eeeae4);--mute:light-dark(#6b655e,#a39b91);--line:light-dark(#dcd7cf,#3a342e);--br:light-dark(#c8371e,#ef5d42);--brbg:light-dark(#f8e3dd,#3d1f18);--am:light-dark(#8f5a00,#e3a640);--ambg:light-dark(#f4e7cc,#3a2c12);--eu:#1d3fa6}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:only light;--bg:#fff;--pan:#f6f5f3;--ink:#14110f;--mute:#6b655e;--line:#dcd7cf;--br:#c8371e;--brbg:#f8e3dd;--am:#8f5a00;--ambg:#f4e7cc;--eu:#1d3fa6}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--bg2);color:var(--ink);font:16px/1.45 "Schibsted Grotesk",system-ui,-apple-system,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Schibsted Grotesk",system-ui,-apple-system,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
 button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;padding:0}
 [hidden]{display:none!important}
@@ -82,33 +81,36 @@ h2{font-size:14px;font-weight:700;color:var(--mute);margin:22px 16px 8px}
 .sm{width:auto;min-height:50px;font-size:15px;padding:0 14px;flex:none}
 </style>
 <style>
-.dark{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:#0c0b0a;color:#f2efe9}
+.scanner{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:var(--bg);color:var(--ink)}
 .sct{display:flex;align-items:center;gap:6px;padding:calc(6px + env(safe-area-inset-top)) 8px 6px;font-weight:700;font-size:15px}.sct .tt{flex:1}
-.pgn{padding:4px 10px;border-radius:999px;background:#2a2724;font-size:13px;white-space:nowrap}
-.vf{position:relative;overflow:hidden;display:grid;place-items:center;container-type:size;background:radial-gradient(circle at 50% 45%,#2b2824,#0c0b0a 70%)}
+.pgn{padding:4px 10px;border-radius:999px;background:var(--pan);font-size:13px;white-space:nowrap}
+.vf{position:relative;overflow:hidden;display:grid;place-items:center;container-type:size;background:var(--pan)}
 .vf video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0}.vf.live video{opacity:1}
-.frame{position:relative;width:min(84cqw,calc(80cqh / 1.414));aspect-ratio:1/1.414;border-radius:12px;box-shadow:0 0 0 100vmax rgb(0 0 0/.5)}
-.frame::before{content:"";position:absolute;inset:7% 9%;opacity:.16;background:linear-gradient(#fff 0 0) top/100% 9% no-repeat,repeating-linear-gradient(transparent 0 7%,#fff 7% calc(7% + 2px))}
+.frame{position:relative;width:min(84cqw,calc(80cqh / 1.414));aspect-ratio:1/1.414;border-radius:12px;background:var(--bg)}
+.vf.live .frame{background:transparent;box-shadow:0 0 0 100vmax rgb(0 0 0/.5)}
+.frame::before{content:"";position:absolute;inset:7% 9%;opacity:.16;background:linear-gradient(var(--ink) 0 0) top/100% 9% no-repeat,repeating-linear-gradient(transparent 0 7%,var(--ink) 7% calc(7% + 2px))}
 .vf.live .frame::before{display:none}
-.frame i{position:absolute;width:36px;height:36px;border:5px solid #fff}
+.frame i{position:absolute;width:36px;height:36px;border:5px solid var(--ink)}
+.vf.live .frame i{border-color:#fff}
 .frame i:nth-child(1){top:-3px;left:-3px;border-right:0;border-bottom:0;border-radius:12px 0 0 0}
 .frame i:nth-child(2){top:-3px;right:-3px;border-left:0;border-bottom:0;border-radius:0 12px 0 0}
 .frame i:nth-child(3){bottom:-3px;left:-3px;border-right:0;border-top:0;border-radius:0 0 0 12px}
 .frame i:nth-child(4){bottom:-3px;right:-3px;border-left:0;border-top:0;border-radius:0 0 12px 0}
-.hint{position:absolute;top:12px;left:16px;right:16px;text-align:center;font-weight:700;font-size:17px;text-shadow:0 1px 4px #000}
+.hint{position:absolute;top:12px;left:16px;right:16px;text-align:center;font-weight:700;font-size:17px}
+.vf.live .hint{color:#fff;text-shadow:0 1px 4px #000}
 .scb{display:flex;justify-content:center;gap:10px;padding:16px 16px calc(18px + env(safe-area-inset-bottom))}
 .scb.g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.scb .wide{grid-column:1/-1}
-.shutter{width:76px;height:76px;border-radius:50%;background:#fff;box-shadow:0 0 0 5px #0c0b0a,0 0 0 9px #fff;margin:6px}
+.shutter{width:76px;height:76px;border-radius:50%;background:var(--bg);box-shadow:0 0 0 4px var(--bg),0 0 0 8px var(--ink);margin:6px}
 .shutter:active{transform:scale(.94)}
-.sc{position:relative;align-items:center}.side{position:absolute;top:50%;margin-top:-28px;width:56px;height:56px;border-radius:16px;background:#2a2724;color:#f2efe9;display:grid;place-items:center}.gal{left:24px}.tor{right:24px}.tor.on{background:#f2efe9;color:#14110f}
-.lt{background:#f2efe9;color:#14110f}.gh{border:2px solid #f2efe9;color:#f2efe9}
+.sc{position:relative;align-items:center}.side{position:absolute;top:50%;margin-top:-28px;width:56px;height:56px;border-radius:16px;background:var(--pan);color:var(--ink);display:grid;place-items:center}.gal{left:24px}.tor{right:24px}.tor.on{background:var(--ink);color:var(--bg)}
+.lt{background:var(--ink);color:var(--bg)}.gh{border:2px solid var(--ink);color:var(--ink)}
 .rv{display:grid;justify-items:center;align-content:center;gap:12px;padding:8px 16px;overflow-y:auto}
 .rv>img{max-width:100%;max-height:46dvh;border-radius:6px;background:#fff}.rv>img.dim{opacity:.5}
 .verdict{display:flex;align-items:center;gap:10px;padding:12px 16px;border-radius:14px;font-weight:700;font-size:18px;line-height:1.2}
-.vok{background:#26231f}.vbad{background:#c8371e;color:#fff}
-.score{color:#8f877d;font-size:13px}
+.vok{background:var(--pan)}.vbad{background:#c8371e;color:#fff}
+.score{color:var(--mute);font-size:13px}
 .th{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}.th img{height:54px;border-radius:4px;background:#fff}
-.busy{position:absolute;inset:0;z-index:15;display:grid;place-items:center;background:rgb(12 11 10/.72);color:#fff;font-weight:700;font-size:18px}
+.busy{position:absolute;inset:0;z-index:15;display:grid;place-items:center;background:rgb(255 255 255/.88);color:var(--ink);font-weight:700;font-size:18px}
 </style>
 <style>
 .rc{display:flex;flex-wrap:wrap;gap:8px;margin:0 16px}
@@ -136,7 +138,7 @@ h2{font-size:14px;font-weight:700;color:var(--mute);margin:22px 16px 8px}
 .fs fieldset{border:0;padding:0;margin:6px 0 0;display:grid;gap:6px}.fs legend{font-weight:700;font-size:14px;margin-bottom:6px;padding:0}
 .lr{display:flex;align-items:center;gap:12px;min-height:50px;padding:0 14px;border-radius:14px;background:var(--pan);font-size:17px}
 .lr input{width:22px;height:22px;accent-color:var(--br)}
-.push{position:absolute;z-index:20;top:calc(8px + env(safe-area-inset-top));left:8px;right:8px;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:20px;background:light-dark(rgb(255 255 255/.97),rgb(46 42 38/.97));box-shadow:0 12px 34px rgb(0 0 0/.28);text-align:left;animation:pd .35s ease-out}
+.push{position:absolute;z-index:20;top:calc(8px + env(safe-area-inset-top));left:8px;right:8px;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:20px;background:rgb(255 255 255/.97);box-shadow:0 12px 34px rgb(0 0 0/.28);text-align:left;animation:pd .35s ease-out}
 @keyframes pd{from{transform:translateY(-130%)}}
 .pi{flex:none;width:40px;height:40px;border-radius:10px;background:var(--br);color:#fff;display:grid;place-items:center;font-weight:800;font-size:12px}
 .pt{display:grid;line-height:1.3}.pt span{font-size:14px;color:var(--mute)}
@@ -273,13 +275,13 @@ ${k==='sent'||k==='queued'?`<p class="sinfo">${s.k==='nosig'?esc(t.nosig)+' · '
 const shead=(back)=>{const t=T(),tr=trip(view.t);return `<div class="sct"><button class="ib" data-act="${back}" aria-label="Tilbage">${ic('back')}</button><span class="tt">${esc(t.trip)} ${tr.id} · ${esc(t.stop)} ${view.s+1}/${tr.stops.length}</span><span class="pgn">${esc(t.page)} ${draft.rs.length+(draft.cur&&!draft.cur.why?0:1)}</span></div>`};
 
 V.scan=()=>{const t=T();
-return `<div class="dark">${shead(draft.rs.length?'toreview':'totrip')}
+return `<div class="scanner">${shead(draft.rs.length?'toreview':'totrip')}
 <div class="vf" id="vf"><video id="vid" playsinline muted autoplay></video><div class="frame" id="frame"><i></i><i></i><i></i><i></i></div><p class="hint">${esc(t.hint)}</p></div>
 <div class="scb sc"><button class="side gal" data-act="gallery" aria-label="Galleri">${ic('img',26)}</button><button class="shutter" data-act="shoot" aria-label="${esc(t.shoot)}"></button><button class="side tor" id="torch" data-act="torch" aria-label="Lys" hidden>${ic('bolt',26)}</button></div>
 <input type="file" id="file" accept="image/*" capture="environment" hidden><input type="file" id="gfile" accept="image/*" hidden></div>`};
 
 V.review=()=>{const t=T(),r=draft.cur,bad=!!r.why;
-return `<div class="dark">${shead('retake')}
+return `<div class="scanner">${shead('retake')}
 <div class="rv"><img src="${r.url}" alt="" class="${bad?'dim':''}"><div class="verdict ${bad?'vbad':'vok'}">${ic(bad?'warn':'chk')} ${esc(bad?t[r.why]:t.qok)}</div>
 <small class="score">skarphed ${r.sharp} · lys ${r.light} · fyld ${r.fill}%</small>
 ${draft.rs.length>1?`<div class="th">${draft.rs.map(x=>`<img src="${x.url}" alt="">`).join('')}</div>`:''}</div>

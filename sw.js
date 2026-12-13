@@ -1,6 +1,6 @@
 // CMR test-PWA – service worker
 // Hæv VERSION ved hver ny udgivelse, så telefonerne henter de nye filer.
-const VERSION = 'cmr-test-v0.1';
+const VERSION = 'cmr-test-v0.2';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
