@@ -1,0 +1,32 @@
+# Cloudflare Worker til CMR-appen (test). Deploy: npx wrangler deploy
+name = "cmr-worker"
+main = "src/index.js"
+compatibility_date = "2025-09-01"
+
+[triggers]
+crons = ["* * * * *"]          # hvert minut: send CMR-mails og beskeder (+ 07:30 oversigt, 03:15 oprydning)
+
+[observability]
+enabled = true                 # logs i Cloudflare-dashboardet
+
+[vars]
+SUPABASE_URL      = "https://DIT-PROJEKT.supabase.co"
+APP_URL           = "https://DIT-BRUGERNAVN.github.io/DIT-REPO/"
+INBOUND_ADDRESSES = "cmr-test@beersniffer.dk"
+ALLOWED_SENDERS   = "din@arbejdsmail.dk"      # kommasepareret; "@firma.dk" godkender hele domænet
+MAIL_MODE         = "log"                        # "log" = skriv kun i loggen · "brevo" = send rigtigt
+MAIL_FROM         = "cmr@cmr.beersniffer.dk"     # skal være godkendt afsender/domæne i Brevo
+MAIL_FROM_NAME    = "CMR-appen (test)"
+ADMIN_EMAIL       = ""                           # Reply-To på systembeskeder
+FORWARD_TO        = ""                           # mails der ikke er rutemails videresendes hertil (bekræftet adresse i Email Routing)
+CONFIRM_INGEST    = "1"                          # "1" = dispo får kvittering for hver rutemail
+REQUIRE_DMARC     = "0"                          # "1" = afvis mails uden dmarc=pass
+FILE_DAYS         = "30"                         # CMR-filer slettes X dage efter afsendelse
+TRIP_DAYS         = "90"                         # afsluttede ture slettes efter X dage
+RAW_DAYS          = "7"                          # rå mailtekst slettes efter X dage
+DRIVER_DAYS       = "90"                         # deaktiverede chauffører slettes efter X dage
+
+# Hemmeligheder sættes med:
+#   npx wrangler secret put SUPABASE_SERVICE_KEY
+#   npx wrangler secret put BREVO_API_KEY
+#   npx wrangler secret put TEST_TOKEN        (valgfri: giver adgang til POST /ingest og POST /run)

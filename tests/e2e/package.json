@@ -1,0 +1,7 @@
+{
+  "name": "cmr-e2e",
+  "private": true,
+  "type": "module",
+  "description": "Ende-til-ende-test af web-delen mod en lokal Postgres (ikke Supabase-projektet).",
+  "dependencies": { "pg": "^8.13.0", "@supabase/supabase-js": "^2.50.0" }
+}

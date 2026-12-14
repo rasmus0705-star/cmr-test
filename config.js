@@ -1,6 +1,7 @@
-// Only a publishable or legacy anon key belongs in this public file.
-window.CMR_CONFIG = Object.freeze({
+window.CMR_CONFIG = {
+  // Public configuration only. Keep the Supabase secret key in Worker secrets.
   SUPABASE_URL: '',
   SUPABASE_ANON_KEY: '',
-  CC_DEFAULT: ''
-});
+  APP_URL: 'https://rasmus0705-star.github.io/cmr-test/',
+  BUCKET: 'cmr'
+};

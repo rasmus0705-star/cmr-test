@@ -1,0 +1,39 @@
+From: Fremmed <fremmed@example.com>
+To: cmr-test@beersniffer.dk
+Subject: Driver Instruction Trip 26I99990001
+Message-ID: <spoof.eml@test.local>
+Date: Mon, 14 Dec 2026 08:00:00 +0100
+Content-Type: text/plain; charset="windows-1252"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+E1111AA / /
+
+Load: NL-4554 LW WESTDORPE
+Unload: DK-8960 RANDERS
+
+Trip in KM: 1017
+
+Loading: 2026/12/10 -
+AFSENDER 1
+TESTSTRAAT 1
+NL-4554 LW WESTDORPE
+Pickup Mark and No: 1000001
+Pickup Comment:
+
+Cargo: 22 PLL / 23376.00 KG / 13.600 L
+Content:
+Loading ref: 1000001
+Destination: DK-8960 RANDERS
+
+: VIANL2 (ref: )
+
+Delivery: 2026/12/14 6:00:00-6:00:00
+MODTAGER 1
+TESTVEJ 1
+DK-8960 RANDERS
+Delivery Mark and No: 1000001
+Delivery Comment:
+
+
+

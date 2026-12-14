@@ -46,6 +46,8 @@ h1,h2,h3,p{margin:0}
 h2{font-size:14px;font-weight:700;color:var(--mute);margin:22px 16px 8px}
 .overview-title{margin:18px 16px 14px;font-size:26px;line-height:1.15}
 .overview-refresh{margin:0 16px 16px}
+.outbox-status{margin:0 16px 16px;padding:12px;border:1px solid var(--line);border-radius:12px}
+.outbox-status h2{margin:0 0 6px}.outbox-status ul{padding-left:20px}.outbox-status button{display:inline-flex;margin:5px 5px 0 0}.bd.waiting{background:var(--ambg);color:var(--am)}
 .overview-nav{position:absolute;inset:auto 0 0;z-index:6;height:var(--nav-height);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:8px;padding:6px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--bg)}
 .overview-nav button{padding:4px 6px;border-radius:12px;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;align-items:center;gap:4px 6px;font-size:14px;line-height:1.15;font-weight:700;color:var(--mute)}
 .overview-nav button[aria-current=page]{background:#e8efff;color:var(--eu)}
@@ -186,8 +188,8 @@ h2{font-size:14px;font-weight:700;color:var(--mute);margin:22px 16px 8px}
 </section>
 </div>
 <script src="config.js"></script>
-<script src="driver-api.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js" integrity="sha384-qovJwSBbRDPP5cEjCp8S0UP66wrvnjaa60XMOGzTNanrThcrGfXfnZkvgY8N1KT3" crossorigin="anonymous"></script>
+<script src="js/cmr-api.js"></script>
+<script src="js/cmr-pdf.js"></script>
 <script>
 {
 const CFG={minLight:80,maxLight:238,maxClip:.45,minFill:.45,minSharp:60};
@@ -231,23 +233,18 @@ bolt:'<path d="M13 3 5 14h6l-1 7 8-11h-6z"/>',
 img:'<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="m4 18 5-5 4 4 3-3 4 4"/>'
 };
 const KEY='cmr-proto-v1';
-const driverTokenKey='cmr-driver-token';
 const addressPattern=/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/;
 const startUrl=new URL(location.href);
-const demoMode=startUrl.searchParams.get('demo')==='1'||(!DriverApi.configured&&!startUrl.searchParams.has('t'));
+const demoMode=startUrl.searchParams.get('demo')==='1'||(!CMR.configured&&!startUrl.searchParams.has('t'));
 function localGet(key){try{return localStorage.getItem(key)}catch{return null}}
 function localSet(key,value){try{localStorage.setItem(key,value)}catch{}}
 const validToken=value=>typeof value==='string'&&/^[a-f0-9]{32,64}$/i.test(value);
-let token=localGet(driverTokenKey);
-const urlToken=startUrl.searchParams.get('t');
-if(startUrl.searchParams.has('t')){
-  token=validToken(urlToken)?urlToken:null;
-  localSet(driverTokenKey,token||'');
+if(demoMode&&startUrl.searchParams.has('t')){
   startUrl.searchParams.delete('t');
   history.replaceState(null,'',startUrl);
 }
-const cacheKey=()=> 'cmr-driver-data:'+token;
-let remoteData=null, localQueue=new Set(), driverError='', loadingDriver=false, draining=false, uploadNotice='';
+let token=demoMode?null:CMR.init();
+let remoteData=null, localQueue=new Map(), driverError='', loadingDriver=false;
 
 const BASE=new Date();BASE.setHours(12,0,0,0);
 const $=q=>document.querySelector(q);
@@ -286,7 +283,7 @@ const O=()=>overviewText[S.lang]||overviewText.en;
 const loc=()=>(LANGS.find(l=>l[0]===S.lang)||LANGS[1])[2];
 const fd=o=>new Intl.DateTimeFormat(loc(),{weekday:'short',day:'numeric',month:'short'}).format(day(o));
 const trip=id=>S.trips.find(t=>t.id===id);
-const st=s=>s.st==='sent'?'sent':s.st==='queued'?'queued':s.d!=null&&s.d<S.shift?'over':s.d===S.shift?'today':'up';
+const st=s=>s.st!=='open'?s.st:s.d!=null&&s.d<S.shift?'over':s.d===S.shift?'today':'up';
 const days=n=>new Intl.NumberFormat(loc(),{style:'unit',unit:'day',unitDisplay:'long'}).format(n);
 function stopStatus(s){
   const t=T();
@@ -294,7 +291,9 @@ function stopStatus(s){
     case 'over':return `${S.lang==='da'?'Forsinket':t.overdue} ${days(S.shift-s.d)}`;
     case 'today':return t.today;
     case 'sent':return t.sent;
-    case 'queued':return t.queued;
+    case 'queued':return demoMode?t.queued:queueLabels().queued;
+    case 'waiting':return queueLabels().waiting;
+    case 'closed':return queueLabels().closed;
     default:return s.d==null?'—':s.d===S.shift+1?O().tomorrow:fd(s.d);
   }
 }
@@ -308,7 +307,7 @@ function contactIndex(email,name){
 }
 function newDraft(kind,t,s){
   const tr=trip(t);
-  const to=new Set(demoMode?[tr.dispo]:[tr.dispoEmail,...String(DriverApi.config.CC_DEFAULT||'').split(/[;,]/)]
+  const to=new Set(demoMode?[tr.dispo]:tr.recipients
     .map(email=>contactIndex(email)).filter(i=>i>=0));
   return {kind,rs:[],cur:null,photos:[],reason:null,note:'',to,gps:null,pos:null,queued:false,names:[],
     shipmentId:tr.stops[s].shipmentId, deliveredAt:new Date().toISOString()};
@@ -343,96 +342,64 @@ function applyDriverData(){
         shipmentId:sh.id,stopId:stop?.id||'unmatched',seq:stop?.seq,routeSize:route.length,
         nm:stop?.name||sh.dest||'—',city:stop?.city||sh.dest,ad:shipmentAddress(sh,stop),
         d,estimated:stop?.dateEstimated,time,comment:stop?.comment,loadingRef:sh.loadingRef,pickupCity:sh.pickupCity,
-        goods:sh.goods,st:sh.status==='sent'?'sent':sh.status==='queued'||localQueue.has(sh.id)?'queued':'open'
+        goods:sh.goods,st:localQueue.has(sh.id)?'waiting':({missing:'open',queued:'queued',sent:'sent',closed:'closed'})[sh.status]||'closed'
       };
     });
-    return {id:tr.tripNo, truck:tr.truck,trailer:tr.trailer,dispoEmail:tr.dispoEmail,route,stops};
+    return {id:tr.tripNo, truck:tr.truck,trailer:tr.trailer,dispoEmail:tr.dispoEmail,recipients:tr.recipients||[tr.dispoEmail],route,stops};
   });
   document.documentElement.lang=S.lang;
 }
 
-function readDriverCache(){
-  try{return JSON.parse(localGet(cacheKey())||'null')}catch{return null}
-}
 function canUpdateDriverView(){
   return isOverview(view.n)||view.n==='access'||view.n==='trip';
 }
 
+function renderDriverData(){
+  if(!canUpdateDriverView())return;
+  if(remoteData){
+    applyDriverData();
+    if(view.n==='access'){go('home');return}
+    if(view.n==='trip'&&!trip(view.t)){go(overview);return}
+  }
+  R();
+}
+
+async function refreshQueue(){
+  const current=token;
+  try{
+    const jobs=await CMR.pending();
+    if(token!==current)return;
+    localQueue=new Map(jobs.map(job=>[job.shipmentId,job]));
+    if(remoteData)renderDriverData();
+  }catch{if(canUpdateDriverView())toast(queueLabels().failed)}
+}
+
 async function refreshDriver(){
-  if(demoMode||!token||!DriverApi.configured||loadingDriver)return;
+  if(demoMode||!token||!CMR.configured||loadingDriver)return;
   loadingDriver=true;
   const current=token;
-  try {
-    try{localQueue=new Set((await DriverApi.pending(current)).map(job=>job.shipmentId))}catch{}
-    if(current!==token)return;
-    const data=await DriverApi.rpc('get_driver_data',{p_token:current});
+  try{
+    const data=await CMR.load();
     if(current!==token)return;
     remoteData=data;
-    localSet(cacheKey(),JSON.stringify(data));
+    S.online=!data.offline;
     driverError='';
-    S.online=true;
-  } catch(error) {
+    renderDriverData();
+  }catch(error){
     if(current!==token)return;
-    if(error.code==='28000'){
-      localSet(cacheKey(),'');remoteData=null;driverError='Linket er ugyldigt eller udløbet.';
-      localSet(driverTokenKey,'');token=null;
-      go('access');
-    }else{
-      S.online=false;
-      driverError='Kunne ikke hente ture. Prøv igen, når der er forbindelse.';
-    }
-  } finally {
-    loadingDriver=false;
-    if(current===token&&canUpdateDriverView()){
-      if(remoteData){
-        applyDriverData();
-        if(view.n==='access')go('home');else R();
-      }else R();
-    }
-  }
+    S.online=!error.network&&navigator.onLine;
+    driverError='Kunne ikke hente ture. Prøv igen, når der er forbindelse.';
+    renderDriverData();
+  }finally{loadingDriver=false}
 }
-
-async function drainOutbox(){
-  if(demoMode||!token||!DriverApi.configured||!navigator.onLine||draining)return;
-  draining=true;
-  const current=token;
-  try {
-    const run=async()=>{
-      const jobs=await DriverApi.pending(current);
-      if(!jobs.length)return;
-      for(const job of jobs){
-        if(token!==current)return;
-        try{
-          // A lost submission response can leave the shipment queued and no longer uploadable.
-          // Try the same database request first when every file was previously uploaded.
-          if(!job.uploaded){
-            for(const file of job.files)await DriverApi.upload(file.path,file.blob);
-            job.uploaded=true;
-            await DriverApi.set(job);
-          }
-          await DriverApi.rpc('submit_cmr',job.args);
-          await DriverApi.remove(job.id);
-          // Keep the queued state until a fresh server response replaces it.
-          uploadNotice='';
-        }catch(error){
-          uploadNotice=error.status&&error.status<500?'En CMR afventer upload. Kontakt din disponent, hvis den bliver stående.':'';
-        }
-      }
-      void refreshDriver();
-    };
-    if(navigator.locks)await navigator.locks.request('cmr-outbox:'+current,{ifAvailable:true},lock=>lock?run():undefined);
-    else await run();
-  }catch{uploadNotice='Udbakken kunne ikke åbnes.'}
-  finally{draining=false}
-}
-
+const drainOutbox=()=>CMR.flush().catch(()=>{if(canUpdateDriverView())toast(queueLabels().failed)});
 
 /* ---------- views ---------- */
 const V={};
 const top=()=>`<header class="top"><span class="brand">CMR</span><button class="plate" data-act="settings" aria-label="${esc(T().mytruck)}"><span class="eu">DK</span><span>${esc(S.me.truck||'—')}</span></button></header>`;
 const offl=()=>S.online?'':`<div class="off">${ic('off',20)} ${esc(T().offline)}</div>`;
 const bar=(v,action='go')=>`<div class="bar"><button class="ib" data-act="${action}" data-v="${v}" aria-label="${esc(O().back)}">${ic('back')}</button></div>`;
-const openStops=()=>S.trips.flatMap(tr=>tr.stops.flatMap((s,i)=>s.st==='sent'?[]:[{tr,s,i}]))
+const openStops=()=>S.trips.flatMap(tr=>tr.stops.flatMap((s,i)=>finished(s)?[]:[{tr,s,i}]))
   .sort((a,b)=>(a.s.st==='queued')-(b.s.st==='queued')||(a.s.d??Infinity)-(b.s.d??Infinity));
 const needsCmr=({s})=>s.st==='open'&&s.d!=null&&s.d<=S.shift+(demoMode?0:1);
 const shipmentTitle=s=>s.loadingRef||(s.pickupCity?O().from+' '+s.pickupCity:s.nm);
@@ -442,10 +409,41 @@ const describeGoods=goods=>goods?[goods.qty==null?'':[goods.qty,goods.unit].filt
   goods.kg==null?'':new Intl.NumberFormat(loc()).format(goods.kg)+' kg'].filter(Boolean).join(' · '):'';
 
 const isOverview=n=>n==='home'||n==='trips';
+const finished=s=>s.st==='sent'||s.st==='closed';
+const sentToServer=s=>finished(s)||(!demoMode&&s.st==='queued');
+const queueText={
+  da:['Venter på net','Sendt – på vej','Lukket af dispo','Udbakke','Kunne ikke sende','Prøv igen','Slet','Slet denne indsendelse fra telefonen?'],
+  en:['Waiting for connection','Submitted – delivery pending','Closed by dispatch','Outbox','Could not submit','Retry','Delete','Delete this submission from the phone?'],
+  pl:['Oczekuje na połączenie','Przesłano – oczekuje na wysyłkę','Zamknięte przez dyspozytora','Skrzynka nadawcza','Nie udało się wysłać','Spróbuj ponownie','Usuń','Usunąć zgłoszenie z telefonu?'],
+  lt:['Laukiama ryšio','Pateikta – laukiama išsiuntimo','Uždarė dispečeris','Siunčiamieji','Nepavyko išsiųsti','Bandyti dar kartą','Ištrinti','Ištrinti pateikimą iš telefono?'],
+  lv:['Gaida savienojumu','Iesniegts – gaida nosūtīšanu','Dispečers slēdza','Izsūtne','Neizdevās nosūtīt','Mēģināt vēlreiz','Dzēst','Dzēst iesniegumu no tālruņa?'],
+  ro:['Așteaptă conexiunea','Preluat – în curs de expediere','Închis de dispecer','Mesaje în așteptare','Trimiterea a eșuat','Încearcă din nou','Șterge','Ștergi această trimitere de pe telefon?'],
+  bg:['Изчаква връзка','Подадено – чака изпращане','Затворено от диспечера','Изходящи','Неуспешно изпращане','Опитай пак','Изтрий','Да се изтрие ли подаването от телефона?'],
+  uk:['Очікує на з’єднання','Подано – очікує відправлення','Закрито диспетчером','Вихідні','Не вдалося надіслати','Повторити','Видалити','Видалити це подання з телефона?'],
+  ru:['Ожидает подключения','Принято – ожидает отправки','Закрыто диспетчером','Исходящие','Не удалось отправить','Повторить','Удалить','Удалить эту отправку с телефона?']
+};
+function queueLabels(){
+  const [waiting,queued,closed,outbox,failed,retry,discard,confirm]=queueText[S.lang]||queueText.en;
+  return {waiting,queued,closed,outbox,failed,retry,discard,confirm};
+}
+function outboxStatus(){
+  if(demoMode||!localQueue.size)return '';
+  const label=queueLabels();
+  const failures=[...localQueue.values()].filter(job=>job.state==='failed');
+  const details=failures.map(job=>{
+    const stop=S.trips.flatMap(tr=>tr.stops).find(sh=>sh.shipmentId===job.shipmentId);
+    return `<li><strong>${esc(stop?shipmentTitle(stop):label.failed)}</strong><p>${esc(job.error||label.failed)}</p>
+      <button class="btn sec sm" data-act="retry-job" data-id="${esc(job.id)}">${esc(label.retry)}</button>
+      <button class="btn sec sm" data-act="discard-job" data-id="${esc(job.id)}">${esc(label.discard)}</button></li>`;
+  }).join('');
+  return `<section class="outbox-status"><h2>${esc(label.outbox)} (${localQueue.size})</h2>
+    ${details?'<ul>'+details+'</ul>':'<p>'+esc(label.waiting)+'</p>'}</section>`;
+}
+
 
 V.access=()=>`<header class="top"><span class="brand">CMR</span></header>
   <h1 class="overview-title">Brug linket fra din disponent</h1>
-  <p class="lead">${esc(!DriverApi.configured?'Testforbindelsen er endnu ikke sat op.':driverError||(token?'Henter dine ture…':''))}</p>
+  <p class="lead">${esc(!CMR.configured?'Testforbindelsen er endnu ikke sat op.':driverError||(token?'Henter dine ture…':''))}</p>
   <form class="link-form" id="link-form">
     <input class="in" type="url" aria-label="Personligt chaufførlink" placeholder="Indsæt dit personlige link" name="link" required>
     <button class="btn pri" type="submit">Åbn mine ture</button>
@@ -489,7 +487,7 @@ function groupCards(items){
   }).join('');
 }
 const card=tr=>{
-  const n=tr.stops.filter(s=>s.st==='sent').length;
+  const n=tr.stops.filter(sentToServer).length;
   const next=tr.stops.find(s=>s.st==='open');
   const progress=O().progress.replace('{sent}',n).replace('{total}',tr.stops.length);
   return `<button class="card" data-act="trip" data-t="${esc(tr.id)}">
@@ -502,10 +500,10 @@ const card=tr=>{
 V.home=()=>{
   const t=T(),stops=openStops();
   const missing=stops.filter(needsCmr);
-  const queued=stops.filter(({s})=>s.st==='queued'&&(demoMode||s.d==null||s.d<=S.shift+1));
+  const queued=stops.filter(({s})=>demoMode?s.st==='queued':s.st==='waiting');
   const next=stops.find(({s})=>s.st==='open'&&s.d!=null&&!needsCmr({s}));
   return `${top()}${offl()}<h1 class="overview-title">${esc(t.missing)}</h1>
-    ${!demoMode?`<button class="btn sec sm overview-refresh" data-act="refresh">${esc(O().refresh)}</button>${uploadNotice?`<p class="sub" role="status">${esc(uploadNotice)}</p>`:''}`:''}
+    ${!demoMode?`<button class="btn sec sm overview-refresh" data-act="refresh">${esc(O().refresh)}</button>${outboxStatus()}`:''}
     ${missing.length||queued.length?groupCards([...missing,...queued]):
       `<div class="empty-state"><span class="check">${ic('chk',36)}</span><strong>${esc(t.allsent)}</strong></div>`}
     ${!missing.length&&next?`<div class="next-stop"><b>${esc(O().next)}: ${esc(next.s.city)}</b><small>${esc(next.s.estimated?fmtDate(next.s):stopStatus(next.s))} · ${esc(t.trip)} ${esc(next.tr.id)}</small></div>`:''}`;
@@ -513,10 +511,10 @@ V.home=()=>{
 
 V.trips=()=>{
   const t=T();
-  const pending=S.trips.filter(tr=>tr.stops.some(s=>s.st!=='sent'));
-  const upcoming=demoMode?[]:pending.filter(tr=>tr.stops.every(s=>s.st==='sent'||(s.st==='open'&&s.d!=null&&s.d>S.shift)));
+  const pending=S.trips.filter(tr=>tr.stops.some(s=>!finished(s)));
+  const upcoming=demoMode?[]:pending.filter(tr=>tr.stops.every(s=>finished(s)||(s.st==='open'&&s.d!=null&&s.d>S.shift)));
   const active=pending.filter(tr=>!upcoming.includes(tr));
-  const done=S.trips.filter(tr=>tr.stops.length&&tr.stops.every(s=>s.st==='sent'));
+  const done=S.trips.filter(tr=>tr.stops.length&&tr.stops.every(finished));
   return `${top()}${offl()}<h1 class="overview-title">${esc(t.trips)}</h1>
     ${active.map(card).join('')}
     ${upcoming.length?`<h2>${esc(t.upcoming)}</h2>${upcoming.map(card).join('')}`:''}
@@ -574,7 +572,7 @@ if(!demoMode){
     'Til: '+[s.nm,s.ad].filter(Boolean).join(', '),'Gods: '+describeGoods(s.goods),
     'Chauffør: '+[S.me.name,S.me.vm].filter(Boolean).join(' · '),'Køretøj: '+[tr.truck,tr.trailer].filter(Boolean).join(' / '),
     ns&&draft.reason&&'Årsag: '+D[draft.reason],draft.note&&'Bemærkning: '+draft.note,ns&&draft.pos&&'GPS: '+draft.pos,
-    'Vedhæftet: '+(ns?n+' JPEG':'1 PDF ('+n+(n===1?' side)':' sider)'))];
+    'Vedhæftet: 1 PDF ('+n+(n===1?' side)':' sider)')];
   return {to,subj,body:lines.filter(Boolean).join('\n')};
 }
 const subj=`${ns?'UDEN UNDERSKRIFT':'CMR'} – Tur ${tr.id} – Stop ${i+1}/${tr.stops.length} – ${norm(tr.truck)}`;
@@ -597,7 +595,7 @@ return `${bar(ns?'nosig':'review')}${offl()}<h1 class="h">${esc(ns?t.nosig:t.sen
 <div class="foot"><button class="btn pri" id="sendb" data-act="send" ${draft.to.size?'':'disabled'}>${ic('send')} ${esc(t.send)}</button></div>`};
 
 V.done=()=>{const t=T(),q=draft.queued;
-return `<div class="donev"><span class="big ${q?'q':''}">${ic(q?'clock':'chk',48)}</span><h1 class="h">${esc(q?t.queued:t.sent)}</h1><p>${esc(q?t.queuedtxt:t.sentto+': '+draft.names.join(', '))}</p>${demoMode?`<small class="proto">Prototype – der er ikke sendt nogen mail.</small>`:''}<button class="btn pri" data-act="go" data-v="${overview}">${esc(overview==='home'?t.missing:t.back)}</button></div>`};
+return `<div class="donev"><span class="big ${q?'q':''}">${ic(q?'clock':'chk',48)}</span><h1 class="h">${esc(q?(demoMode?t.queued:queueLabels().waiting):t.sent)}</h1><p>${esc(q?(demoMode?t.queuedtxt:queueLabels().outbox):t.sentto+': '+draft.names.join(', '))}</p>${demoMode?`<small class="proto">Prototype – der er ikke sendt nogen mail.</small>`:''}<button class="btn pri" data-act="go" data-v="${overview}">${esc(overview==='home'?t.missing:t.back)}</button></div>`};
 
 V.nosig=()=>{const t=T(),tr=trip(view.t),s=tr.stops[view.s];
 return `${bar('', 'returnstop')}<h1 class="h">${esc(t.nosig)}</h1><p class="sub">${esc(t.trip)} ${esc(tr.id)} · ${esc(t.stop)} ${esc(stopPosition(tr,tr.stops[view.s],view.s))} · ${esc(s.city)}</p><p class="lead">${esc(t.nosigtxt)}</p>
@@ -665,34 +663,30 @@ function stampImg(img,capture,tr,s){
   return c.toDataURL('image/jpeg',.75);
 }
 
+const reasonCode={r1:'closed',r2:'drop',r3:'drop',r4:'refused'};
 async function sendLive(button,current){
   button.disabled=true;
   button.textContent=T().sending;
-  const currentToken=token, currentStop=trip(view.t).stops[view.s];
+  const currentToken=token, tr=trip(view.t), currentStop=tr.stops[view.s];
   const recipients=[...current.to].map(i=>S.contacts[i].e);
-  try {
-    const blobs=current.kind==='cmr'?[DriverApi.pdfOf(current.rs.map(page=>page.url))]:
-      await Promise.all(current.photos.map(url=>fetch(url).then(response=>response.blob())));
-    if(blobs.length>20||blobs.some(blob=>blob.size>10*1024*1024)||blobs.reduce((sum,blob)=>sum+blob.size,0)>17*1024*1024){
-      throw new Error('Bilagene er for store. Brug færre sider eller billeder.');
+  try{
+    const pictures=current.kind==='cmr'?current.rs.map(page=>page.url):current.photos;
+    if(pictures.length>20)throw new Error('Brug højst 20 sider.');
+    if(recipients.length>10)throw new Error('Vælg højst 10 modtagere.');
+    const reason=reasonCode[current.reason]||null;
+    if(current.kind==='nosig'&&!reason)throw new Error('Vælg en årsag.');
+    const pdf=await CMRPDF.fromImages(pictures,{title:'CMR '+tr.id+' '+(currentStop.loadingRef||'')});
+    if(pdf.size>10*1024*1024)throw new Error('PDF-filen er for stor. Brug færre sider.');
+    if(token!==currentToken)return;
+    await CMR.submit({shipmentId:current.shipmentId,kind:current.kind,files:[pdf],recipients,
+      reason,note:current.note.trim(),gps:current.pos||null});
+    if(token===currentToken&&draft===current){
+      current.queued=true;
+      current.names=recipients;
+      go('done');
     }
-    const ext=current.kind==='cmr'?'.pdf':'.jpg';
-    const files=blobs.map(blob=>({blob,path:currentToken+'/'+current.shipmentId+'/'+crypto.randomUUID()+ext}));
-    const args={p_token:currentToken,p_shipment_id:current.shipmentId,p_kind:current.kind,p_files:files.map(file=>file.path),
-      p_recipients:recipients,p_reason:current.reason,p_note:current.note.trim(),
-      p_gps:current.pos||null,p_page_count:current.kind==='cmr'?current.rs.length:current.photos.length,p_delivered_at:current.deliveredAt};
-    if(args.p_recipients.length>10)throw new Error('Vælg højst 10 modtagere.');
-    if(current.kind==='nosig'&&!current.reason)throw new Error('Vælg en årsag.');
-    await DriverApi.enqueue({id:currentToken+':'+current.shipmentId,token:currentToken,shipmentId:current.shipmentId,files,args});
-    if(token===currentToken){
-      localQueue.add(current.shipmentId);
-      currentStop.st='queued';
-      if(draft===current){current.queued=true;current.names=recipients;go('done')}
-      else if(canUpdateDriverView()){applyDriverData();R()}
-    }
-    void drainOutbox();
   }catch(error){
-    toast(error.name==='ConstraintError'?'Denne sending ligger allerede i udbakken.':error.message||'Kunne ikke gemme CMR.');
+    toast(error.message||'Kunne ikke gemme CMR.');
     button.disabled=false;
     button.textContent=T().send;
   }
@@ -767,6 +761,8 @@ case 'rmph':draft.photos.splice(+d.i,1);R();break;
 case 'reason':draft.reason=draft.reason===d.k?null:d.k;R();break;
 case 'settings':go('settings');break;
 case 'refresh':void refreshDriver();void drainOutbox();break;
+case 'retry-job':void CMR.retry(d.id).catch(error=>toast(error.message));break;
+case 'discard-job':if(confirm(queueLabels().confirm))void CMR.discard(d.id).catch(error=>toast(error.message));break;
 case 'push':b.hidden=true;if(d.t){draft=null;go('trip',{t:d.t})}break;
 case 'd-new':dNew();break;
 case 'd-unk':dUnk();break;
@@ -802,9 +798,9 @@ if(f.id==='link-form'){
   let value;
   try{const parsed=new URL(f.elements.link.value);if(parsed.origin===location.origin)value=parsed.searchParams.get('t')}catch{}
   if(!validToken(value)){toast('Brug hele linket fra din disponent.');return}
-  if(!DriverApi.configured){toast('Testforbindelsen er endnu ikke sat op.');return}
+  if(!CMR.configured){toast('Testforbindelsen er endnu ikke sat op.');return}
   if(loadingDriver)return;
-  token=value;localSet(driverTokenKey,token);remoteData=readDriverCache();driverError='';
+  token=CMR.setToken(value);remoteData=CMR.cached();driverError='';
   void refreshDriver();void drainOutbox();
 }
 else if(f.id==='addf'){
@@ -818,11 +814,18 @@ document.documentElement.lang=S.lang;
 if(demoMode){
   R(true);renderDemo();setTimeout(checkPush,1200);
 }else{
+  CMR.on('invalid',()=>{
+    token=null;remoteData=null;localQueue.clear();draft=null;
+    driverError='Linket er ugyldigt eller udløbet.';
+    go('access');
+  });
+  CMR.on('queue',()=>{void refreshQueue()});
+  CMR.on('sent',()=>{void refreshDriver()});
   async function startDriver(){
-    if(token&&DriverApi.configured){
-      remoteData=readDriverCache();
-      try{localQueue=new Set((await DriverApi.pending(token)).map(job=>job.shipmentId))}catch{}
-      if(remoteData)go('home');else R(true);
+    if(token&&CMR.configured){
+      remoteData=CMR.cached();
+      await refreshQueue();
+      if(remoteData){S.online=navigator.onLine;go('home')}else R(true);
       void refreshDriver();void drainOutbox();
     }else R(true);
   }
@@ -831,7 +834,6 @@ if(demoMode){
   addEventListener('offline',()=>{S.online=false;if(canUpdateDriverView())R()});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden){void drainOutbox();void refreshDriver()}});
   setInterval(()=>{if(!document.hidden)void refreshDriver()},60000);
-  setInterval(()=>{if(!document.hidden)void drainOutbox()},30000);
 }
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
 }

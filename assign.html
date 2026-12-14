@@ -4,18 +4,116 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>CMR · Tildel chauffør</title>
-<link rel="stylesheet" href="dispo.css">
-<script defer src="config.js"></script>
-<script defer src="driver-api.js"></script>
-<script defer src="assign.js"></script>
+<meta name="robots" content="noindex">
+<title>Hvem kører turen? · CMR</title>
+<style>
+  :root { --bg:#e7e4df; --card:#fff; --ink:#14110f; --mute:#6b645d; --line:#d6d1ca; --brick:#c8371e; --brick-d:#a82b15; --ok:#1f6b3a; --plate:#1d3fa6; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.45 "Schibsted Grotesk", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--ink); }
+  main { max-width:520px; margin:0 auto; padding:28px 16px 48px; }
+  .brand { font-weight:800; letter-spacing:.02em; color:var(--brick); font-size:13px; text-transform:uppercase; }
+  h1 { font-size:26px; line-height:1.15; margin:6px 0 4px; }
+  .sub { color:var(--mute); margin:0 0 20px; }
+  .card { background:var(--card); border-radius:14px; padding:16px; box-shadow:0 1px 0 rgba(0,0,0,.06); }
+  .plate { display:inline-block; font:700 15px/1 ui-monospace, Menlo, monospace; border:2px solid var(--plate); color:var(--plate); border-radius:6px; padding:5px 8px; background:#fff; margin-right:6px; }
+  label.row { display:flex; gap:12px; align-items:center; padding:12px; border:1.5px solid var(--line); border-radius:10px; margin:8px 0; cursor:pointer; background:#fff; }
+  label.row:has(input:checked) { border-color:var(--ink); box-shadow:inset 0 0 0 1px var(--ink); }
+  label.row input { width:20px; height:20px; accent-color:var(--ink); }
+  .who { font-weight:700; } .hauler { color:var(--mute); font-size:14px; }
+  input[type=search] { width:100%; padding:11px 12px; border:1.5px solid var(--line); border-radius:10px; font:inherit; margin:12px 0 4px; }
+  button { font:inherit; font-weight:700; border:0; border-radius:12px; padding:14px 18px; width:100%; background:var(--ink); color:#fff; margin-top:14px; cursor:pointer; }
+  button:disabled { opacity:.45; cursor:default; }
+  .msg { padding:14px 16px; border-radius:12px; margin-top:16px; }
+  .msg.ok { background:#e3f1e6; color:var(--ok); } .msg.err { background:#f8e3dd; color:var(--brick-d); }
+  .hide { display:none; }
+  .meta { display:grid; grid-template-columns:auto 1fr; gap:4px 14px; font-size:15px; margin-top:10px; }
+  .meta dt { color:var(--mute); }
+  .meta dd { margin:0; }
+</style>
 </head>
 <body>
-<header class="masthead"><b>CMR · Disponent</b></header>
 <main>
-<h1>Tildel chauffør</h1>
-<p id="assignment" role="status">Henter tildelingen…</p>
-<button id="confirm" class="primary" type="button" hidden>Bekræft tildeling</button>
+  <div class="brand">CMR · disponent</div>
+  <h1 id="title">Hvem kører turen?</h1>
+  <p class="sub" id="sub">Henter turen …</p>
+
+  <section class="card hide" id="box">
+    <div><span class="plate" id="plate"></span></div>
+    <dl class="meta" id="meta"></dl>
+    <input type="search" id="q" placeholder="Søg chauffør eller vognmand" autocomplete="off">
+    <div id="list"></div>
+    <button id="go" disabled>Bekræft chauffør</button>
+  </section>
+  <div class="msg hide" id="msg"></div>
 </main>
+
+<script src="config.js"></script>
+<script>
+(function () {
+  'use strict';
+  var C = window.CMR_CONFIG || {}, BASE = String(C.SUPABASE_URL || '').replace(/\/$/, ''), KEY = C.SUPABASE_ANON_KEY || '';
+  var p = new URLSearchParams(location.search), link = p.get('l'), pre = p.get('d');
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]; }); };
+  var dk = function (d) { if (!d) return ''; var x = String(d).slice(0, 10).split('-'); return x[2] + '.' + x[1] + '.' + x[0]; };
+  var drivers = [];
+  if (link) {
+    var url = new URL(location.href);
+    url.searchParams.delete('l');
+    url.searchParams.delete('d');
+    history.replaceState(null, '', url.pathname + url.search + url.hash);
+  }
+
+  function rpc(fn, args) {
+    var h = { apikey: KEY, 'Content-Type': 'application/json' };
+    if (KEY.indexOf('eyJ') === 0) h.Authorization = 'Bearer ' + KEY;
+    return fetch(BASE + '/rest/v1/rpc/' + fn, { method: 'POST', headers: h, body: JSON.stringify(args) })
+      .then(function (r) { return r.text().then(function (t) { var b = t ? JSON.parse(t) : null; if (!r.ok) throw new Error((b && b.message) || 'Fejl ' + r.status); return b; }); });
+  }
+  function show(kind, text) { var m = $('msg'); m.className = 'msg ' + kind; m.textContent = text; }
+
+  function render() {
+    var q = $('q').value.trim().toLowerCase();
+    var cur = (document.querySelector('input[name=d]:checked') || {}).value || pre;
+    $('list').innerHTML = drivers.filter(function (d) { return !q || (d.name + ' ' + (d.hauler || '')).toLowerCase().indexOf(q) >= 0; })
+      .map(function (d) {
+        return '<label class="row"><input type="radio" name="d" value="' + esc(d.id) + '"' + (d.id === cur ? ' checked' : '') + '>' +
+               '<span><span class="who">' + esc(d.name) + '</span><br><span class="hauler">' + esc(d.hauler || '') + '</span></span></label>';
+      }).join('') || '<p class="hauler">Ingen chauffører matcher.</p>';
+    $('go').disabled = !document.querySelector('input[name=d]:checked');
+  }
+
+  if (!BASE || !KEY) { $('sub').textContent = ''; show('err', 'Testforbindelsen til Supabase er endnu ikke sat op.'); return; }
+  if (!link) { $('sub').textContent = ''; show('err', 'Linket mangler en del. Åbn det igen fra mailen.'); return; }
+
+  rpc('assign_link_info', { p_link_token: link }).then(function (info) {
+    drivers = info.drivers || [];
+    $('title').textContent = 'Hvem kører tur ' + info.tripNo + '?';
+    $('sub').textContent = info.driverName
+      ? 'Turen er nu tildelt ' + info.driverName + '. Du kan vælge en anden herunder.'
+      : 'Appen kender ikke bilen. Vælg chaufføren – så husker appen bilen til næste gang.';
+    $('plate').textContent = info.truck || 'Intet reg.nr.';
+    var fs = info.firstStop || {};
+    $('meta').innerHTML = '<dt>Første stop</dt><dd>' + esc(fs.city || '?') + (fs.date ? ' · ' + dk(fs.date) : '') + '</dd>';
+    $('box').classList.remove('hide');
+    render();
+  }).catch(function (e) { $('sub').textContent = ''; show('err', e.message === 'Ugyldigt link' ? 'Linket er ikke gyldigt længere.' : e.message); });
+
+  $('q').addEventListener('input', render);
+  $('list').addEventListener('change', function () { $('go').disabled = false; });
+  $('go').addEventListener('click', function () {
+    var sel = document.querySelector('input[name=d]:checked'); if (!sel) return;
+    var d = drivers.find(function (x) { return x.id === sel.value; });
+    $('go').disabled = true; $('go').textContent = 'Gemmer …';
+    rpc('assign_by_link', { p_link_token: link, p_driver_id: sel.value }).then(function (tripNo) {
+      $('box').classList.add('hide');
+      $('title').textContent = 'Tak!';
+      $('sub').textContent = '';
+      show('ok', 'Tur ' + tripNo + ' er tildelt ' + d.name + '. Turen ligger nu i chaufførens app' +
+        ($('plate').textContent && $('plate').textContent !== 'Intet reg.nr.' ? ', og appen husker ' + $('plate').textContent + ' til næste gang.' : '.'));
+    }).catch(function (e) { $('go').disabled = false; $('go').textContent = 'Bekræft chauffør'; show('err', e.message); });
+  });
+})();
+</script>
 </body>
 </html>

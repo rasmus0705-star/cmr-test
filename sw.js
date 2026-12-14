@@ -1,9 +1,8 @@
 // Increment with each release so installed phones get a new app shell.
-const VERSION = 'cmr-test-v1.0';
-const PDF_LIBRARY = 'https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js';
+const VERSION = 'cmr-test-v1.1';
 const ROOT = new URL('./', self.location);
 const INDEX = new URL('index.html', ROOT).href;
-const SHELL = ['./index.html', './config.js', './driver-api.js', './manifest.webmanifest',
+const SHELL = ['./index.html', './config.js', './js/cmr-api.js', './js/cmr-pdf.js', './manifest.webmanifest',
   './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 const shellUrls = new Set(SHELL.map(file => new URL(file, ROOT).href));
 
@@ -11,7 +10,6 @@ self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(VERSION);
     await cache.addAll(SHELL.map(file => new Request(file, { cache: 'reload' })));
-    await cache.add(new Request(PDF_LIBRARY, { mode: 'cors' })).catch(() => {});
     await self.skipWaiting();
   })());
 });
@@ -28,7 +26,8 @@ self.addEventListener('fetch', event => {
   const request = event.request;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
-  if (request.mode === 'navigate' && url.origin === ROOT.origin &&
+  if (url.origin !== ROOT.origin) return;
+  if (request.mode === 'navigate' &&
       (url.pathname === ROOT.pathname || url.pathname === new URL(INDEX).pathname)) {
     event.respondWith((async () => {
       try {
@@ -44,7 +43,7 @@ self.addEventListener('fetch', event => {
     })());
     return;
   }
-  if (!shellUrls.has(url.href) && url.href !== PDF_LIBRARY) return;
+  if (!shellUrls.has(url.href)) return;
   event.respondWith((async () => {
     const cache = await caches.open(VERSION);
     const cached = await cache.match(request);

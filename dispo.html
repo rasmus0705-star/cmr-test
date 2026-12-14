@@ -4,31 +4,617 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>CMR · Disponent</title>
-<link rel="stylesheet" href="dispo.css">
-<script defer src="config.js"></script>
-<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.98.0/dist/umd/supabase.js" crossorigin="anonymous"></script>
-<script defer src="dispo.js"></script>
+<meta name="robots" content="noindex">
+<title>CMR · Dispo</title>
+<style>
+  :root { --bg:#e7e4df; --card:#fff; --ink:#14110f; --mute:#6b645d; --line:#e2ddd6; --line2:#cfc8bf; --brick:#c8371e; --brick-d:#a82b15; --brick-l:#f8e3dd;
+          --amber:#6e4600; --amber-l:#f4e7cc; --ok:#1f6b3a; --ok-l:#e3f1e6; --plate:#1d3fa6; --info-l:#e6ebf7; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.45 "Schibsted Grotesk", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--ink); }
+  a { color:inherit; }
+  button, input, select, textarea { font:inherit; color:inherit; }
+  .top { display:flex; align-items:center; gap:26px; padding:0 28px; height:56px; background:var(--ink); color:#fff; position:sticky; top:0; z-index:5; }
+  .brand { font-weight:800; letter-spacing:.02em; } .brand b { color:#ff8a70; }
+  .top nav { display:flex; gap:4px; flex:1; }
+  .top nav a { text-decoration:none; padding:8px 12px; border-radius:8px; color:#d8d2ca; font-weight:600; }
+  .top nav a.on { background:#2b2622; color:#fff; }
+  .me { color:#d8d2ca; font-size:14px; } .me a { cursor:pointer; text-decoration:underline; color:#fff; }
+  main { max-width:1220px; margin:0 auto; padding:26px 28px 80px; }
+  h1 { font-size:28px; line-height:1.15; margin:0 0 4px; letter-spacing:-.01em; }
+  h2 { font-size:17px; margin:0 0 12px; }
+  .sub { color:var(--mute); margin:0 0 22px; }
+  .card { background:var(--card); border-radius:14px; padding:18px 20px; box-shadow:0 1px 0 rgba(0,0,0,.05); margin-bottom:18px; }
+  .grid { display:grid; gap:18px; }
+  .kpis { display:grid; grid-template-columns:repeat(4, 1fr); gap:14px; margin-bottom:18px; }
+  .kpi { background:var(--card); border-radius:14px; padding:16px 18px; }
+  .kpi b { display:block; font-size:34px; line-height:1; margin-bottom:6px; }
+  .kpi.red b { color:var(--brick); } .kpi.amber b { color:var(--amber); }
+  .kpi span { color:var(--mute); font-size:14px; }
+  table { width:100%; border-collapse:collapse; }
+  th { text-align:left; font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--mute); font-weight:700; padding:8px 10px; border-bottom:1.5px solid var(--line2); }
+  td { padding:10px; border-bottom:1px solid var(--line); vertical-align:top; }
+  tr.click { cursor:pointer; } tr.click:hover td { background:#faf8f5; }
+  .badge { display:inline-block; font-size:12px; font-weight:700; padding:3px 8px; border-radius:99px; white-space:nowrap; background:#efebe6; color:var(--ink); }
+  .badge.red { background:var(--brick-l); color:var(--brick-d); } .badge.amber { background:var(--amber-l); color:var(--amber); }
+  .badge.ok { background:var(--ok-l); color:var(--ok); } .badge.info { background:var(--info-l); color:var(--plate); } .badge.mute { color:var(--mute); }
+  .plate { display:inline-block; font:700 13px/1 ui-monospace, Menlo, monospace; border:1.5px solid var(--plate); color:var(--plate); border-radius:5px; padding:3px 6px; background:#fff; white-space:nowrap; }
+  .plate.learned { border-style:dashed; }
+  .mono { font-family:ui-monospace, Menlo, monospace; font-size:13.5px; }
+  .mute { color:var(--mute); } .small { font-size:13px; }
+  .btn { border:1.5px solid var(--ink); background:var(--ink); color:#fff; border-radius:10px; padding:8px 14px; font-weight:700; cursor:pointer; white-space:nowrap; }
+  .btn.ghost { background:#fff; color:var(--ink); border-color:var(--line2); }
+  .btn.red { background:var(--brick); border-color:var(--brick); }
+  .btn.sm { padding:5px 10px; font-size:13px; border-radius:8px; }
+  .btn:disabled { opacity:.45; cursor:default; }
+  .link { background:none; border:0; padding:0; text-decoration:underline; cursor:pointer; color:var(--ink); font-weight:600; }
+  input[type=text], input[type=email], input[type=password], input[type=search], input[type=date], input[type=tel], select, textarea {
+    border:1.5px solid var(--line2); border-radius:9px; padding:8px 10px; background:#fff; min-width:0; }
+  textarea { width:100%; min-height:64px; }
+  label.f { display:flex; flex-direction:column; gap:4px; font-size:13px; font-weight:700; color:var(--mute); }
+  label.f > * { font-weight:400; color:var(--ink); font-size:15px; }
+  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .between { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap; }
+  .facts { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:14px 22px; margin:0; }
+  .facts dt { font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--mute); font-weight:700; margin-bottom:3px; }
+  .facts dd { margin:0; overflow-wrap:anywhere; }
+  .chip { display:inline-flex; align-items:center; gap:6px; background:#efebe6; border-radius:99px; padding:3px 6px 3px 10px; margin:2px 4px 2px 0; font-size:14px; }
+  .chip button { border:0; background:#ddd6cd; border-radius:99px; width:20px; height:20px; cursor:pointer; line-height:1; }
+  .stop-h td { background:#f6f3ef; font-weight:700; }
+  .warn { background:var(--amber-l); color:var(--amber); border-radius:10px; padding:10px 14px; margin-bottom:14px; }
+  .log li { margin:0 0 6px; } .log { padding-left:18px; margin:0; }
+  .doc { display:flex; justify-content:space-between; gap:12px; padding:10px 0; border-bottom:1px solid var(--line); }
+  .doc:last-child { border:0; }
+  .panel { border:2px solid var(--ink); }
+  .two { display:grid; grid-template-columns:minmax(0, 2fr) minmax(0, 1fr); gap:18px; align-items:start; }
+  td.nw { white-space:nowrap; }
+  td select { width:92px; }
+  .card { overflow-x:auto; }
+  .crumb { color:var(--mute); margin-bottom:6px; } .crumb a { text-decoration:none; }
+  .empty { color:var(--mute); padding:14px 0; }
+  .login { max-width:400px; margin:60px auto; }
+  .login form { display:grid; gap:12px; }
+  #toast { position:fixed; left:50%; bottom:22px; transform:translateX(-50%); background:var(--ink); color:#fff; padding:12px 18px; border-radius:12px; display:none; z-index:20; max-width:90vw; }
+  #toast.err { background:var(--brick-d); }
+  pre.raw { white-space:pre-wrap; background:#f6f3ef; padding:12px; border-radius:10px; font-size:13px; max-height:420px; overflow:auto; }
+  .hide { display:none !important; }
+  @media (max-width: 900px) { .kpis, .facts { grid-template-columns:1fr 1fr; } .two { grid-template-columns:1fr; } main { padding:18px 14px 60px; } .top { gap:12px; padding:0 14px; } }
+</style>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.98.0/dist/umd/supabase.js"></script>
 </head>
 <body>
-<header class="masthead"><b>CMR · Disponent</b><button type="button" id="logout" hidden>Log ud</button></header>
-<main>
-<p id="notice" role="status" hidden></p>
-<section id="login" hidden>
-<h1>Log ind</h1>
-<form id="otp">
-<label>E-mail <input name="email" type="email" autocomplete="email" required></label>
-<button class="primary">Send loginlink</button>
-</form>
-</section>
-<section id="desk" hidden>
-<nav id="views" aria-label="Oversigter">
-<button data-view="missing" aria-current="page">Mangler CMR</button>
-<button data-view="trips">Ture</button>
-<button data-view="drivers">Chauffører</button>
-</nav>
-<div id="content"></div>
-</section>
-</main>
+<header class="top hide" id="top">
+  <div class="brand">CMR · <b>Dispo</b></div>
+  <nav>
+    <a href="#oversigt" data-r="oversigt">Oversigt</a>
+    <a href="#ture" data-r="ture">Ture</a>
+    <a href="#chauffoerer" data-r="chauffoerer">Chauffører</a>
+  </nav>
+  <div class="me"><span id="me"></span> · <a id="logout">Log ud</a></div>
+</header>
+<main id="app"><p class="mute">Indlæser …</p></main>
+<div id="toast"></div>
+
+<script>
+(function () {
+  'use strict';
+  var C = window.CMR_CONFIG || {};
+  var APP = String(C.APP_URL || '').replace(/\/?$/, '/');
+  if (!C.SUPABASE_URL || !C.SUPABASE_ANON_KEY || !window.supabase) {
+    document.getElementById('app').textContent = 'Testforbindelsen til Supabase er endnu ikke sat op.';
+    return;
+  }
+  var sb = window.supabase.createClient(C.SUPABASE_URL, C.SUPABASE_ANON_KEY, {
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce' },
+  });
+  var S = { me: null, drivers: [], dmap: {}, timer: null, view: null, trip: null };
+  var LANGS = { da: 'Dansk', en: 'English', pl: 'Polski', lt: 'Lietuvių', lv: 'Latviešu', ro: 'Română', bg: 'Български', uk: 'Українська', ru: 'Русский' };
+  var REASONS = { refused: 'Modtager ville ikke skrive under', closed: 'Lukket / ingen til stede', drop: 'Aftalt aflæsning uden kvittering', other: 'Andet' };
+
+  // ---------- Hjælpere ----------
+  var $ = function (s, el) { return (el || document).querySelector(s); };
+  var $$ = function (s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function toast(msg, err) { var t = $('#toast'); t.textContent = msg; t.className = err ? 'err' : ''; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(function () { t.style.display = 'none'; }, err ? 6000 : 3000); }
+  async function rpc(fn, args) { var r = await sb.rpc(fn, args || {}); if (r.error) throw new Error(r.error.message); return r.data; }
+  async function act(fn, okMsg) { try { var r = await fn(); if (okMsg) toast(okMsg); return r; } catch (e) { toast(e.message, true); throw e; } }
+  function iso(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  var TODAY = iso(new Date());
+  function dDate(s, withDay) {
+    if (!s) return '–';
+    var p = String(s).slice(0, 10).split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]);
+    return (withDay === false ? '' : new Intl.DateTimeFormat('da-DK', { weekday: 'short' }).format(d) + ' ') + p[2] + '.' + p[1];
+  }
+  function dTime(ts) {
+    if (!ts) return '–';
+    var d = new Date(ts);
+    return String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0') + ' ' +
+      String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  }
+  function plate(id, learned) { return id ? '<span class="plate' + (learned ? ' learned' : '') + '">' + esc(id) + '</span>' : ''; }
+  function dname(id) { return id && S.dmap[id] ? S.dmap[id].name : (id ? 'ukendt' : 'ingen'); }
+  function goods(g) {
+    g = g || {};
+    return [g.qty ? (g.qty + ' ' + (g.unit || '')).trim() : '', g.kg ? Number(g.kg).toLocaleString('da-DK') + ' kg' : ''].filter(Boolean).join(' · ') || '–';
+  }
+  function lateBadge(days, status, date) {
+    if (status === 'sent') return '<span class="badge ok">Sendt</span>';
+    if (status === 'closed') return '<span class="badge ok">Leveret uden CMR</span>';
+    if (status === 'cancelled') return '<span class="badge mute">Annulleret</span>';
+    if (status === 'queued') return '<span class="badge info">CMR modtaget – mail på vej</span>';
+    if (days >= 1) return '<span class="badge red">Forsinket ' + days + (days === 1 ? ' dag' : ' dage') + '</span>';
+    if (date && String(date).slice(0, 10) === TODAY) return '<span class="badge amber">I dag</span>';
+    return '<span class="badge">Kommende</span>';
+  }
+  function daysLate(date) {
+    if (!date) return 0;
+    var p = String(date).slice(0, 10).split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]), n = new Date(); n.setHours(0, 0, 0, 0);
+    return Math.max(0, Math.round((n - d) / 864e5));
+  }
+  function driverOptions(selected, onlyActive) {
+    return '<option value="">Vælg chauffør …</option>' + S.drivers.filter(function (d) { return !onlyActive || d.active; }).map(function (d) {
+      var ids = (d.ids || []).filter(function (i) { return i.kind === 'truck'; }).map(function (i) { return i.id; }).join(', ');
+      return '<option value="' + d.id + '"' + (d.id === selected ? ' selected' : '') + '>' + esc(d.name) + (d.haulerName ? ' · ' + esc(d.haulerName) : '') + (ids ? ' · ' + esc(ids) : '') + '</option>';
+    }).join('');
+  }
+  function driverLink(d) { return APP + '?t=' + d.token; }
+  async function loadDrivers() {
+    S.drivers = await rpc('dispo_drivers') || [];
+    S.dmap = {}; S.drivers.forEach(function (d) { S.dmap[d.id] = d; });
+  }
+  function copy(text) {
+    (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(function () { toast('Kopieret'); })
+      .catch(function () { window.prompt('Kopiér linket:', text); });
+  }
+
+  // ---------- Login ----------
+  function renderLogin(msg) {
+    $('#top').classList.add('hide');
+    $('#app').innerHTML =
+      '<div class="card login"><h1>CMR · Dispo</h1><p class="sub">Log ind med den mail, der er oprettet som disponent.</p>' +
+      (msg ? '<div class="warn">' + esc(msg) + '</div>' : '') +
+      '<form id="lf"><label class="f">Mail<input type="email" id="le" required autocomplete="username"></label>' +
+      '<label class="f">Adgangskode<input type="password" id="lp" autocomplete="current-password"></label>' +
+      '<button class="btn" type="submit">Log ind</button>' +
+      '<button class="link" type="button" id="lm">Send mig et login-link på mail i stedet</button></form></div>';
+    $('#lf').onsubmit = async function (e) {
+      e.preventDefault();
+      var r = await sb.auth.signInWithPassword({ email: $('#le').value.trim(), password: $('#lp').value });
+      if (r.error) return toast(r.error.message === 'Invalid login credentials' ? 'Forkert mail eller adgangskode' : r.error.message, true);
+      boot();
+    };
+    $('#lm').onclick = async function () {
+      var email = $('#le').value.trim(); if (!email) return toast('Skriv din mail først', true);
+      var r = await sb.auth.signInWithOtp({ email: email, options: { shouldCreateUser: false, emailRedirectTo: location.origin + location.pathname } });
+      if (r.error) return toast(r.error.message, true);
+      toast('Tjek din mail og klik på linket i den samme browser');
+    };
+  }
+
+  async function boot() {
+    var s = (await sb.auth.getSession()).data.session;
+    if (!s) return renderLogin();
+    try { S.me = await rpc('dispo_me'); } catch (e) { return renderLogin(e.message); }
+    if (!S.me.isDispatcher) {
+      await sb.auth.signOut();
+      return renderLogin(S.me.email + ' er ikke oprettet som disponent. Spørg den, der driver appen.');
+    }
+    $('#me').textContent = S.me.name || S.me.email;
+    $('#top').classList.remove('hide');
+    await loadDrivers();
+    route();
+  }
+  $('#logout').onclick = async function () { await sb.auth.signOut(); location.hash = ''; location.reload(); };
+
+  // ---------- Router ----------
+  function route() {
+    clearInterval(S.timer);
+    var h = (location.hash || '#oversigt').slice(1);
+    var r = h.indexOf('tur-') === 0 ? 'ture' : h;
+    $$('.top nav a').forEach(function (a) { a.classList.toggle('on', a.dataset.r === r); });
+    if (h.indexOf('tur-') === 0) return viewTrip(h.slice(4));
+    if (h === 'ture') return viewTrips();
+    if (h === 'chauffoerer') return viewDrivers();
+    return viewOverview();
+  }
+  window.addEventListener('hashchange', function () { if (S.me) route(); });
+
+  // ---------- Oversigt ----------
+  async function viewOverview(silent) {
+    if (!silent) $('#app').innerHTML = '<p class="mute">Henter oversigt …</p>';
+    var ov;
+    try { ov = await rpc('dispo_overview'); } catch (e) { $('#app').innerHTML = '<div class="warn">' + esc(e.message) + '</div>'; return; }
+    var m = ov.missing || [];
+    var late = m.filter(function (x) { return x.days_late >= 1; });
+    var today = m.filter(function (x) { return x.days_late < 1 && (x.status === 'queued' || String(x.delivery_date || '').slice(0, 10) <= TODAY); });
+    var dateStr = new Intl.DateTimeFormat('da-DK', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
+
+    var html = '<h1>' + m.length + (m.length === 1 ? ' sending mangler' : ' sendinger mangler') + ' CMR</h1>' +
+      '<p class="sub">' + dateStr.charAt(0).toUpperCase() + dateStr.slice(1) + ' · opdateres hvert minut · ' + (ov.sentToday || 0) + ' sendt i dag</p>' +
+      '<div class="kpis">' +
+      '<div class="kpi red"><b>' + late.length + '</b><span>forsinkede – mere end 1 dag over forventet levering</span></div>' +
+      '<div class="kpi amber"><b>' + today.length + '</b><span>skal leveres i dag eller er på vej</span></div>' +
+      '<div class="kpi"><b>' + ov.unassigned.length + '</b><span>' + (ov.unassigned.length === 1 ? 'tur' : 'ture') + ' uden chauffør</span></div>' +
+      '<div class="kpi' + (ov.errors.length ? ' red' : '') + '"><b>' + ov.errors.length + '</b><span>fejl ved afsendelse</span></div></div>';
+
+    ov.unassigned.forEach(function (t) {
+      html += '<div class="card panel"><div class="between"><div><h2>Tur uden chauffør</h2>' +
+        '<div><b>Tur ' + esc(t.tripNo) + '</b> · reg.nr. ' + (t.vehicleIds || []).map(function (v) { return plate(v); }).join(' ') + ' er ukendt</div>' +
+        '<div class="mute small">' + t.open + ' åbne sendinger · første levering ' + dDate(t.firstDate) + ' · rutemail modtaget ' + dTime(t.receivedAt) +
+        (t.askedAt ? ' · "Hvem kører?" sendt ' + dTime(t.askedAt) : '') + '</div></div>' +
+        '<div class="row"><select data-assign="' + t.id + '">' + driverOptions(null, true) + '</select>' +
+        '<button class="btn" data-assign-go="' + t.id + '">Tildel</button><a class="btn ghost" href="#tur-' + t.id + '">Åbn</a></div></div>' +
+        '<p class="mute small" style="margin:10px 0 0">Appen husker reg.nr. på chaufføren, så næste tur med samme bil tildeles automatisk.</p></div>';
+    });
+
+    if (ov.errors.length) {
+      html += '<div class="card"><h2>CMR kunne ikke sendes</h2><table><tr><th>Tur</th><th>Loading ref</th><th>Modtagere</th><th>Fejl</th><th></th></tr>' +
+        ov.errors.map(function (e) {
+          return '<tr class="click" data-go="#tur-' + e.tripId + '"><td class="mono">' + esc(e.tripNo) + '</td><td>' + esc(e.loadingRef || '–') + '</td><td class="small">' +
+            esc((e.recipients || []).join(', ')) + '</td><td class="small">' + esc(e.error || '') + '</td><td><a class="btn sm ghost" href="#tur-' + e.tripId + '">Åbn</a></td></tr>';
+        }).join('') + '</table></div>';
+    }
+
+    html += '<div class="card"><h2>Mangler CMR</h2>' + (m.length ? '<table><tr><th>Status</th><th>Tur</th><th>Loading ref</th><th>Stop</th><th>Chauffør</th><th>Forventet</th><th></th></tr>' +
+      m.map(function (x) {
+        return '<tr class="click" data-go="#tur-' + x.trip_id + '"><td>' + lateBadge(x.days_late, x.status, x.delivery_date) + '</td><td class="mono">' + esc(x.trip_no) +
+          (x.locked ? ' <span class="badge mute">låst</span>' : '') + '</td><td>' + esc(x.loading_ref || ('Fra ' + (x.pickup_city || '?'))) + '</td><td>' +
+          esc((x.stop_seq || '?') + ' · ' + (x.stop_city || '?')) + '</td><td>' + (x.driver_name ? esc(x.driver_name) : '<span class="badge red">Ingen</span>') +
+          '</td><td>' + (x.date_estimated ? 'ca. ' : '') + dDate(x.delivery_date) + '</td><td><a class="btn sm ghost" href="#tur-' + x.trip_id + '">Åbn</a></td></tr>';
+      }).join('') + '</table>' : '<p class="empty">Ingen mangler. 👍</p>') +
+      '<p class="mute small" style="margin:12px 0 0">"CMR modtaget – mail på vej" betyder, at chaufføren har sendt, og mailen går ud inden for et par minutter. Ting, der ligger i kø på chaufførens telefon uden net, kan appen ikke se. Den daglige oversigt sendes kl. 07:30 på hverdage.</p></div>';
+
+    $('#app').innerHTML = html;
+    $$('[data-assign-go]').forEach(function (b) {
+      b.onclick = async function () {
+        var id = b.dataset.assignGo, sel = $('[data-assign="' + id + '"]');
+        if (!sel.value) return toast('Vælg en chauffør', true);
+        await act(function () { return rpc('assign_driver', { p_trip_id: id, p_driver_id: sel.value, p_reason: 'Valgt på oversigten', p_lock: false }); }, 'Turen er tildelt');
+        await loadDrivers(); viewOverview(true);
+      };
+    });
+    S.timer = setInterval(function () { if (!document.hidden && document.activeElement.tagName !== 'SELECT') viewOverview(true); }, 60000);
+  }
+
+  // ---------- Ture ----------
+  var tripQuery = { q: '', scope: 'open' };
+  async function viewTrips() {
+    $('#app').innerHTML = '<div class="between"><div><h1>Ture</h1><p class="sub">Søg på turnr., reg.nr., chauffør eller loading ref.</p></div>' +
+      '<div class="row"><input type="search" id="tq" placeholder="Søg …" value="' + esc(tripQuery.q) + '">' +
+      '<select id="ts"><option value="open">Åbne ture</option><option value="all"' + (tripQuery.scope === 'all' ? ' selected' : '') + '>Alle (90 dage)</option></select></div></div>' +
+      '<div class="card" id="tl"><p class="mute">Henter …</p></div>';
+    var t;
+    $('#tq').oninput = function () { clearTimeout(t); t = setTimeout(function () { tripQuery.q = $('#tq').value; loadTrips(); }, 250); };
+    $('#ts').onchange = function () { tripQuery.scope = $('#ts').value; loadTrips(); };
+    loadTrips();
+  }
+  async function loadTrips() {
+    var list = await act(function () { return rpc('dispo_trips', { p_search: tripQuery.q || null, p_scope: tripQuery.scope }); });
+    $('#tl').innerHTML = list.length ? '<table><tr><th>Tur</th><th>Reg.nr.</th><th>Chauffør</th><th>Stop</th><th>Levering</th><th>CMR</th><th>Status</th></tr>' +
+      list.map(function (r) {
+        var st = [];
+        if (!r.driverId) st.push('<span class="badge red">Mangler chauffør</span>');
+        if (r.locked) st.push('<span class="badge">Låst</span>');
+        if (r.moved) st.push('<span class="badge info">' + r.moved + ' flyttet</span>');
+        if (r.open === 0 && r.total > 0) st.push('<span class="badge ok">Færdig</span>');
+        return '<tr class="click" data-go="#tur-' + r.id + '"><td class="mono"><b>' + esc(r.tripNo) + '</b></td><td>' + plate(r.truck) + (r.trailer ? ' ' + plate(r.trailer) : '') +
+          '</td><td>' + esc(r.driverName || '–') + '<div class="mute small">' + esc(r.hauler || '') + '</div></td><td class="small">' + esc(r.cities || '') +
+          '</td><td>' + dDate(r.firstDate) + (r.lastDate && r.lastDate !== r.firstDate ? ' – ' + dDate(r.lastDate) : '') + '</td><td>' + r.sent + '/' + r.total +
+          '</td><td>' + st.join(' ') + '</td></tr>';
+      }).join('') + '</table>' : '<p class="empty">Ingen ture fundet.</p>';
+  }
+
+  // ---------- Tur ----------
+  var LOG = {
+    created: 'Oprettet fra rutemail', updated: 'Opdateret fra ny rutemail', mail_ignored_locked: 'Ny rutemail ignoreret – turen er låst',
+    assigned: 'Chauffør tildelt', shipments_moved: 'Sendinger flyttet', stop_date_changed: 'Leveringsdato rettet', shipment_status: 'Sendingens status ændret',
+    recipients_changed: 'Modtagere af CMR ændret', locked: 'Turen låst', unlocked: 'Turen låst op', cmr_submitted: 'CMR indsendt af chauffør',
+    cmr_sent: 'CMR-mail sendt', cmr_send_failed: 'Afsendelse fejlede', cmr_resend: 'Sendt igen', who_drives_sent: '"Hvem kører?" sendt til dispo',
+  };
+  var STATUS_TXT = { missing: 'mangler', closed: 'leveret uden CMR', cancelled: 'annulleret', queued: 'modtaget', sent: 'sendt' };
+  function logText(l, t) {
+    var d = l.details || {}, s = LOG[l.action] || l.action, x = [];
+    if (l.action === 'created' || l.action === 'updated') x.push((d.shipments || 0) + ' sendinger', d.driver_id ? 'tildelt ' + dname(d.driver_id) : 'ingen chauffør fundet');
+    if (l.action === 'assigned') x.push(dname(d.from) + ' → ' + dname(d.to), d.reason || '', d.learned ? 'reg.nr. lært' : '');
+    if (l.action === 'shipments_moved') x.push(d.count + ' stk. ' + dname(d.from) + ' → ' + dname(d.to), d.reason || '');
+    if (l.action === 'stop_date_changed') x.push(dDate(d.from, false) + ' → ' + dDate(d.to, false));
+    if (l.action === 'shipment_status') x.push((STATUS_TXT[d.from] || d.from) + ' → ' + (STATUS_TXT[d.to] || d.to), d.reason || '');
+    if (l.action === 'recipients_changed') x.push((d.recipients || []).join(', ') || 'standard (dispo)');
+    if (l.action === 'cmr_submitted') x.push(d.kind === 'nosig' ? 'uden underskrift' : '', (d.pages || 1) + ' fil(er)');
+    if (l.action === 'cmr_send_failed') x.push(d.error || '');
+    if (l.action === 'mail_ignored_locked' && d.changed) x.push('andet reg.nr.: ' + (d.vehicle_ids || []).join(' / '));
+    return s + (x.filter(Boolean).length ? ': ' + x.filter(Boolean).join(' · ') : '');
+  }
+
+  async function viewTrip(id, silent) {
+    if (!silent) $('#app').innerHTML = '<p class="mute">Henter tur …</p>';
+    var t;
+    try { t = await rpc('dispo_trip', { p_trip_id: id }); } catch (e) { $('#app').innerHTML = '<div class="warn">' + esc(e.message) + '</div>'; return; }
+    S.trip = t;
+    var stops = {}; t.stops.forEach(function (s) { stops[s.id] = s; });
+    var open = t.shipments.filter(function (s) { return s.status === 'missing' || s.status === 'queued'; });
+    var docs = []; t.shipments.forEach(function (s) { s.docs.forEach(function (d) { docs.push({ d: d, s: s }); }); });
+
+    var html = '<div class="crumb"><a href="#ture">Ture</a> › ' + esc(t.tripNo) + '</div>' +
+      '<div class="between"><div><h1>Tur ' + esc(t.tripNo) + '</h1>' +
+      '<p class="sub">' + (t.locked ? '<span class="badge">Låst – rettet manuelt</span> En ny rutemail ændrer ikke turen.' : 'Turen følger rutemails fra Diver.') + '</p></div>' +
+      '<div class="row"><button class="btn ghost" id="lock">' + (t.locked ? 'Lås op' : 'Lås turen') + '</button><button class="btn ghost" id="reload">Opdater</button></div></div>';
+
+    if ((t.warnings || []).length) html += '<div class="warn"><b>Advarsler fra rutemailen:</b> ' + t.warnings.map(esc).join(' · ') + '</div>';
+
+    html += '<div class="card"><dl class="facts">' +
+      '<div><dt>Chauffør</dt><dd>' + (t.driver ? '<b>' + esc(t.driver.name) + '</b>' + (t.driver.hauler ? ' · ' + esc(t.driver.hauler) : '') : '<span class="badge red">Ingen chauffør</span>') +
+      (t.prevDriver ? '<div class="mute small">før: ' + esc(t.prevDriver.name) + ' (skiftet ' + dTime(t.reassignedAt) + ')</div>' : '') + '</dd></div>' +
+      '<div><dt>Trækker / trailer</dt><dd>' + (plate(t.truck) || '–') + (t.trailer ? ' / ' + plate(t.trailer) : '') + (t.otherId ? ' / ' + plate(t.otherId) : '') + '</dd></div>' +
+      '<div><dt>Rutemail fra Diver</dt><dd>' + dTime(t.receivedAt) + (t.km ? ' · ' + Number(t.km).toLocaleString('da-DK') + ' km' : '') +
+      '<div class="mute small">fra ' + esc(t.dispoEmail || '?') + (t.haulerEmail ? ' · til ' + esc(t.haulerEmail) : '') + '</div></dd></div>' +
+      '<div><dt>CMR sendes til</dt><dd id="rcpt">' + esc((t.recipients || []).join(', ') || '–') + ' <button class="link" id="rcpt-edit">Ret</button></dd></div></dl>';
+    if (!t.driver) {
+      var al = APP + 'assign.html?l=' + t.linkToken;
+      html += '<p class="small" style="margin:14px 0 0">Link til "Hvem kører?": <span class="mono">' + esc(al) + '</span> <button class="link" data-copy="' + esc(al) + '">Kopiér</button></p>';
+    }
+    html += '</div>';
+
+    html += '<div class="two"><div>';
+    // Stop og sendinger
+    html += '<div class="card"><h2>Stop og sendinger</h2><table><tr><th>Loading ref</th><th>Gods</th><th>Forventet</th><th>Status</th><th>Ret</th></tr>';
+    t.stops.forEach(function (st) {
+      html += '<tr class="stop-h"><td colspan="5">' + st.seq + ' · ' + esc(st.name || '') + ' · ' + esc(st.postal || st.city || '') +
+        ' <span class="mute small" style="font-weight:400">· ' + (st.dateEstimated ? 'ca. ' : '') + dDate(st.date) +
+        (st.from ? ' ' + String(st.from).slice(0, 5) + (st.to ? '–' + String(st.to).slice(0, 5) : '') : '') + '</span> ' +
+        '<button class="link small" data-date="' + st.id + '" data-val="' + esc(st.date || '') + '">ret dato</button>' +
+        (st.dateEstimated ? ' <span class="badge amber">dato gættet</span>' : '') + '</td></tr>';
+      t.shipments.filter(function (s) { return s.stopId === st.id; }).forEach(function (s) { html += shipRow(s, st); });
+    });
+    var loose = t.shipments.filter(function (s) { return !s.stopId || !stops[s.stopId]; });
+    if (loose.length) { html += '<tr class="stop-h"><td colspan="5">Uden stop</td></tr>'; loose.forEach(function (s) { html += shipRow(s, null); }); }
+    html += '</table></div>';
+
+    // Dokumenter
+    html += '<div class="card"><h2>CMR-dokumenter</h2>' + (docs.length ? docs.map(function (x) {
+      var d = x.d, s = x.s;
+      var st = d.status === 'sent' ? '<span class="badge ok">sendt ' + dTime(d.sentAt) + '</span>' : d.status === 'error' ? '<span class="badge red">fejl</span>' : '<span class="badge info">sendes nu</span>';
+      return '<div class="doc"><div><b>' + (d.kind === 'nosig' ? 'Uden underskrift' : 'CMR') + ' · ' + esc(s.loadingRef || 'Fra ' + (s.pickupCity || '?')) + '</b> ' + st +
+        '<div class="mute small">' + d.files.length + ' fil(er) · indsendt ' + dTime(d.createdAt) + ' af ' + esc(d.driverName || '?') + ' · til ' + esc(d.recipients.join(', ')) + '</div>' +
+        (d.kind === 'nosig' ? '<div class="small">Årsag: ' + esc(REASONS[d.reason] || d.reason || '?') + (d.note ? ' · "' + esc(d.note) + '"' : '') + '</div>' : (d.note ? '<div class="small">"' + esc(d.note) + '"</div>' : '')) +
+        (d.gps ? '<div class="small"><a target="_blank" rel="noopener" href="https://maps.google.com/?q=' + esc(d.gps.split(',').slice(0, 2).join(',')) + '">Position</a></div>' : '') +
+        (d.error ? '<div class="small" style="color:var(--brick-d)">' + esc(d.error) + '</div>' : '') + '</div>' +
+        '<div class="row">' + (d.filesPurged ? '<span class="mute small">filer slettet</span>' :
+          '<button class="btn sm ghost" data-open="' + d.id + '">Åbn</button><button class="btn sm ghost" data-resend="' + d.id + '">Send igen</button>') + '</div></div>';
+    }).join('') : '<p class="empty">Ingen CMR indsendt endnu.</p>') + '</div>';
+
+    // Log
+    html += '<div class="card"><h2>Log</h2><ul class="log">' + t.log.map(function (l) {
+      return '<li><span class="mono small">' + dTime(l.at) + '</span> · ' + esc(logText(l, t)) + (l.actor && l.actor !== 'system' ? ' <span class="mute small">(' + esc(l.actor) + ')</span>' : '') + '</li>';
+    }).join('') + '</ul>' +
+      (t.rawBody ? '<details style="margin-top:12px"><summary class="small">Vis rutemailen</summary><pre class="raw">' + esc(t.rawSubject) + '\n\n' + esc(t.rawBody) + '</pre></details>' : '') + '</div>';
+
+    html += '</div><div>';
+    // Skift chauffør og bil
+    html += '<div class="card panel" id="chg"><h2>Skift chauffør og bil</h2>' +
+      '<label class="f">Ny chauffør (og bil)<select id="chg-d">' + driverOptions(null, true) + '</select></label>' +
+      '<p class="small" style="margin:14px 0 6px;font-weight:700">Hvilke sendinger flytter?</p>' +
+      t.shipments.map(function (s) {
+        var can = s.status === 'missing' || s.status === 'queued';
+        var st = stops[s.stopId];
+        return '<label class="row small" style="margin:4px 0"><input type="checkbox" class="chg-s" value="' + s.id + '"' + (can ? ' checked' : ' disabled') + '> ' +
+          esc(s.loadingRef || 'Fra ' + (s.pickupCity || '?')) + ' · ' + esc(st ? st.city : '?') +
+          (can ? (s.moved ? ' <span class="mute">(nu ' + esc(s.driverName || '') + ')</span>' : '') : ' <span class="mute">– ' + esc(STATUS_TXT[s.status]) + ', bliver hos ' + esc(s.driverName || '?') + '</span>') + '</label>';
+      }).join('') +
+      '<label class="f" style="margin-top:12px">Årsag<input type="text" id="chg-r" placeholder="Fx trækker defekt, chauffør syg"></label>' +
+      '<label class="row small" style="margin-top:10px"><input type="checkbox" id="chg-l" checked> Lås turen, så en ny rutemail ikke ændrer den</label>' +
+      '<button class="btn" id="chg-go" style="margin-top:14px;width:100%">Gem ændring</button>' +
+      '<p class="mute small" style="margin:10px 0 0">Vognmændene får besked. Den forrige chauffør kan stadig sende CMR\'er, der ligger i kø, i 7 dage.</p></div>';
+
+    // Modtagere
+    html += '<div class="card hide" id="rcpt-card"><h2>Hvem får CMR\'en?</h2><p class="small mute">Én mail pr. linje. Gælder nye CMR\'er på turen. Tom = kun dispo.</p>' +
+      '<textarea id="rcpt-t">' + esc((t.recipients || []).join('\n')) + '</textarea><div class="row" style="margin-top:10px"><button class="btn" id="rcpt-save">Gem</button>' +
+      '<button class="btn ghost" id="rcpt-x">Fortryd</button></div></div>';
+    html += '</div></div>';
+
+    $('#app').innerHTML = html;
+    bindTrip(t);
+  }
+
+  function shipRow(s, st) {
+    var opts = '<option value="">Ret …</option>';
+    if (s.status === 'missing' || s.status === 'queued') opts += '<option value="closed">Markér leveret (uden CMR)</option><option value="cancelled">Annullér sending</option><option value="move">Flyt til anden chauffør</option>';
+    else opts += '<option value="missing">Åbn igen</option>';
+    var days = st ? daysLate(st.date) : 0;
+    return '<tr><td class="nw"><b>' + esc(s.loadingRef || 'Fra ' + (s.pickupCity || '?')) + '</b><div class="mute small">' + esc(s.pickupName || '') +
+      (s.moved ? ' · <span class="badge info">' + esc(s.driverName) + '</span>' : '') + '</div></td><td class="small nw">' + esc(goods(s.goods)) + '</td><td class="nw">' +
+      (st ? (st.dateEstimated ? 'ca. ' : '') + dDate(st.date) : '–') + '</td><td>' + lateBadge(s.status === 'missing' ? days : 0, s.status, st && st.date) +
+      '</td><td><select data-ship="' + s.id + '"' + (s.status === 'sent' ? ' disabled' : '') + '>' + opts + '</select></td></tr>';
+  }
+
+  function bindTrip(t) {
+    var reload = function () { return viewTrip(t.id, true); };
+    $('#reload').onclick = reload;
+    $('#lock').onclick = async function () { await act(function () { return rpc('set_trip_lock', { p_trip_id: t.id, p_locked: !t.locked }); }, t.locked ? 'Turen er låst op' : 'Turen er låst'); reload(); };
+    $$('[data-copy]').forEach(function (b) { b.onclick = function () { copy(b.dataset.copy); }; });
+
+    $('#rcpt-edit').onclick = function () { $('#rcpt-card').classList.remove('hide'); $('#rcpt-t').focus(); };
+    $('#rcpt-x').onclick = function () { $('#rcpt-card').classList.add('hide'); };
+    $('#rcpt-save').onclick = async function () {
+      var list = $('#rcpt-t').value.split(/[\s,;]+/).map(function (x) { return x.trim(); }).filter(Boolean);
+      var bad = list.filter(function (x) { return !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x); });
+      if (bad.length) return toast('Ugyldig mail: ' + bad.join(', '), true);
+      await act(function () { return rpc('set_trip_recipients', { p_trip_id: t.id, p_emails: list }); }, 'Modtagere gemt');
+      reload();
+    };
+
+    $$('[data-date]').forEach(function (b) {
+      b.onclick = function () {
+        var span = document.createElement('span');
+        span.innerHTML = ' <input type="date" value="' + esc(b.dataset.val) + '"> <button class="btn sm">Gem</button>';
+        b.replaceWith(span);
+        span.querySelector('button').onclick = async function () {
+          var v = span.querySelector('input').value; if (!v) return;
+          await act(function () { return rpc('set_stop_date', { p_stop_id: b.dataset.date, p_date: v }); }, 'Dato rettet – turen er låst');
+          reload();
+        };
+      };
+    });
+
+    $$('[data-ship]').forEach(function (sel) {
+      sel.onchange = async function () {
+        var v = sel.value, id = sel.dataset.ship; sel.value = '';
+        if (!v) return;
+        if (v === 'move') {
+          $$('.chg-s').forEach(function (c) { if (!c.disabled) c.checked = c.value === id; });
+          $('#chg').scrollIntoView({ behavior: 'smooth', block: 'center' }); $('#chg-d').focus();
+          return;
+        }
+        var reason = v === 'missing' ? null : window.prompt(v === 'closed' ? 'Leveret uden CMR – kort begrundelse (valgfri):' : 'Hvorfor annulleres sendingen? (valgfri)', '');
+        if (reason === null && v !== 'missing') return;
+        await act(function () { return rpc('set_shipment_status', { p_shipment_id: id, p_status: v, p_reason: reason || null }); }, 'Gemt – turen er låst');
+        reload();
+      };
+    });
+
+    $$('[data-open]').forEach(function (b) {
+      b.onclick = async function () {
+        var d = findDoc(t, b.dataset.open); if (!d) return;
+        var w = window.open('', '_blank');
+        try {
+          for (var i = 0; i < d.files.length; i++) {
+            var r = await sb.storage.from(C.BUCKET || 'cmr').createSignedUrl(d.files[i], 600);
+            if (r.error) throw new Error(r.error.message);
+            if (i === 0 && w) w.location = r.data.signedUrl; else window.open(r.data.signedUrl, '_blank');
+          }
+        } catch (e) { if (w) w.close(); toast('Kunne ikke åbne filen: ' + e.message, true); }
+      };
+    });
+    $$('[data-resend]').forEach(function (b) {
+      b.onclick = async function () {
+        var d = findDoc(t, b.dataset.resend);
+        var to = window.prompt('Send igen til (adskil med komma):', (t.recipients || d.recipients).join(', '));
+        if (to === null) return;
+        var list = to.split(/[\s,;]+/).filter(Boolean);
+        await act(function () { return rpc('resend_cmr', { p_cmr_id: d.id, p_recipients: list.length ? list : null }); }, 'Sendes igen om et øjeblik');
+        reload();
+      };
+    });
+
+    $('#chg-go').onclick = async function () {
+      var drv = $('#chg-d').value, reason = $('#chg-r').value.trim() || null, lock = $('#chg-l').checked;
+      var ids = $$('.chg-s').filter(function (c) { return c.checked; }).map(function (c) { return c.value; });
+      if (!drv) return toast('Vælg den nye chauffør', true);
+      if (!ids.length) return toast('Vælg mindst én sending', true);
+      var openIds = t.shipments.filter(function (s) { return s.status === 'missing' || s.status === 'queued'; });
+      var whole = ids.length === openIds.length && !openIds.some(function (s) { return s.moved; });
+      await act(async function () {
+        if (whole) return rpc('assign_driver', { p_trip_id: t.id, p_driver_id: drv, p_reason: reason, p_lock: lock });
+        await rpc('move_shipments', { p_shipment_ids: ids, p_driver_id: drv, p_reason: reason });
+        if (!lock) await rpc('set_trip_lock', { p_trip_id: t.id, p_locked: false });
+      }, whole ? 'Turen har fået ny chauffør' : ids.length + ' sending(er) flyttet');
+      reload();
+    };
+  }
+  function findDoc(t, id) { var f = null; t.shipments.forEach(function (s) { s.docs.forEach(function (d) { if (d.id === id) f = d; }); }); return f; }
+
+  // ---------- Chauffører ----------
+  async function viewDrivers() {
+    await loadDrivers();
+    var act1 = S.drivers.filter(function (d) { return d.active; }).length, inact = S.drivers.length - act1;
+    var haulers = Array.from(new Set(S.drivers.map(function (d) { return d.haulerName; }).filter(Boolean))).sort();
+    var html = '<div class="between"><div><h1>Chauffører</h1><p class="sub">' + act1 + ' aktive · ' + inact + ' deaktiveret</p></div>' +
+      '<button class="btn" id="new">Opret chauffør</button></div>' +
+      '<div class="two"><div class="card"><table><tr><th>Navn</th><th>Vognmand</th><th>Reg.nr.</th><th>Sprog</th><th>Link</th><th>Handling</th></tr>' +
+      S.drivers.map(function (d) {
+        return '<tr' + (d.active ? '' : ' style="opacity:.6"') + '><td><b>' + esc(d.name) + '</b>' + (d.phone ? '<div class="mute small">' + esc(d.phone) + '</div>' : '') +
+          (d.open ? '<div class="small">' + d.open + ' åbne</div>' : '') + '</td><td>' + esc(d.haulerName || '–') + '</td><td>' +
+          (d.ids || []).map(function (i) { return plate(i.id, i.source === 'learned') + (i.kind !== 'truck' ? ' <span class="mute small">' + (i.kind === 'trailer' ? 'trailer' : 'andet') + '</span>' : '') + (i.source === 'learned' ? ' <span class="mute small">lært</span>' : ''); }).join('<br>') +
+          '</td><td>' + esc(LANGS[d.lang] || d.lang) + '</td><td>' + (d.active ? '<button class="link" data-copyl="' + d.id + '">Kopiér</button>' +
+          (d.phone ? ' · <a href="sms:' + esc(d.phone.replace(/\s/g, '')) + '?body=' + encodeURIComponent('CMR-app: ' + driverLink(d)) + '">SMS</a>' : '') : '<span class="badge mute">Deaktiveret</span>') +
+          '</td><td class="small">' + (d.active ? '<button class="link" data-edit="' + d.id + '">Ret</button> · <button class="link" data-newl="' + d.id + '">Nyt link</button> · <button class="link" data-deact="' + d.id + '">Deaktivér</button>'
+            : '<button class="link" data-react="' + d.id + '">Aktivér</button> · <button class="link" data-del="' + d.id + '">Slet nu</button>') + '</td></tr>';
+      }).join('') + '</table><p class="mute small">Stiplet reg.nr. = "lært": koblet på, da dispo svarede på "Hvem kører?". Deaktiverede chauffører slettes automatisk efter 3 måneder.</p></div>' +
+      '<div class="card panel" id="form"></div></div>' +
+      '<datalist id="haulers">' + haulers.map(function (h) { return '<option value="' + esc(h) + '">'; }).join('') + '</datalist>';
+    $('#app').innerHTML = html;
+    driverForm(null);
+    $('#new').onclick = function () { driverForm(null); $('#form input').focus(); };
+    $$('[data-copyl]').forEach(function (b) { b.onclick = function () { copy(driverLink(S.dmap[b.dataset.copyl])); }; });
+    $$('[data-edit]').forEach(function (b) { b.onclick = function () { driverForm(S.dmap[b.dataset.edit]); $('#form').scrollIntoView({ behavior: 'smooth' }); }; });
+    $$('[data-newl]').forEach(function (b) {
+      b.onclick = async function () {
+        if (!confirm('Lav nyt link til ' + S.dmap[b.dataset.newl].name + '? Det gamle link holder op med at virke med det samme.')) return;
+        await act(function () { return rpc('new_driver_token', { p_driver_id: b.dataset.newl }); }, 'Nyt link lavet – send det til chaufføren');
+        viewDrivers();
+      };
+    });
+    $$('[data-deact]').forEach(function (b) {
+      b.onclick = async function () {
+        if (!confirm('Deaktivér ' + S.dmap[b.dataset.deact].name + '? Linket holder op med at virke.')) return;
+        await act(function () { return rpc('set_driver_active', { p_driver_id: b.dataset.deact, p_active: false }); }, 'Deaktiveret'); viewDrivers();
+      };
+    });
+    $$('[data-react]').forEach(function (b) { b.onclick = async function () { await act(function () { return rpc('set_driver_active', { p_driver_id: b.dataset.react, p_active: true }); }, 'Aktiveret'); viewDrivers(); }; });
+    $$('[data-del]').forEach(function (b) {
+      b.onclick = async function () {
+        if (!confirm('Slet ' + S.dmap[b.dataset.del].name + ' permanent?')) return;
+        await act(function () { return rpc('delete_driver', { p_driver_id: b.dataset.del }); }, 'Slettet'); viewDrivers();
+      };
+    });
+  }
+
+  function driverForm(d) {
+    var f = $('#form'), isNew = !d;
+    d = d || { lang: 'en', ids: [] };
+    f.innerHTML = '<h2>' + (isNew ? 'Opret chauffør' : 'Ret ' + esc(d.name)) + '</h2><div class="grid" style="gap:10px">' +
+      '<label class="f">Navn<input type="text" id="f-name" value="' + esc(d.name || '') + '"></label>' +
+      '<label class="f">Mobil<input type="tel" id="f-phone" value="' + esc(d.phone || '') + '" placeholder="+48 …"></label>' +
+      '<label class="f">Vognmand<input type="text" id="f-hn" list="haulers" value="' + esc(d.haulerName || '') + '"></label>' +
+      '<label class="f">Vognmandens mail (får besked ved skift)<input type="email" id="f-he" value="' + esc(d.haulerEmail || '') + '"></label>' +
+      '<label class="f">Sprog<select id="f-lang">' + Object.keys(LANGS).map(function (k) { return '<option value="' + k + '"' + (k === d.lang ? ' selected' : '') + '>' + LANGS[k] + '</option>'; }).join('') + '</select></label>' +
+      (isNew ? '<label class="f">Reg.nr. trækker<input type="text" id="f-truck" placeholder="AB 12 345"></label><label class="f">Trailer (valgfri)<input type="text" id="f-trailer"></label>'
+        : '<div><div class="small" style="font-weight:700;color:var(--mute);margin-bottom:4px">Reg.nr.</div>' + (d.ids || []).map(function (i) {
+            return '<span class="chip">' + esc(i.id) + ' <span class="mute small">' + (i.kind === 'truck' ? 'trækker' : i.kind === 'trailer' ? 'trailer' : 'andet') + (i.source === 'learned' ? ', lært' : '') + '</span><button title="Fjern" data-rmid="' + esc(i.id) + '">×</button></span>';
+          }).join('') + '<div class="row" style="margin-top:6px"><input type="text" id="f-newid" placeholder="Nyt reg.nr." style="width:130px"><select id="f-kind"><option value="truck">trækker</option><option value="trailer">trailer</option><option value="other">andet ID</option></select><button class="btn sm ghost" id="f-addid">Tilføj</button></div></div>') +
+      '<button class="btn" id="f-save">' + (isNew ? 'Opret og vis link' : 'Gem') + '</button>' +
+      (isNew ? '' : '<button class="link small" id="f-cancel">Fortryd</button>') +
+      '<p class="mute small" style="margin:0">Send linket til chaufføren på SMS eller WhatsApp. Det virker som en adgangskode, så lav et nyt, hvis det er delt med andre.</p></div>';
+
+    $('#f-save').onclick = async function () {
+      var p = { id: isNew ? null : d.id, name: $('#f-name').value, phone: $('#f-phone').value, haulerName: $('#f-hn').value, haulerEmail: $('#f-he').value, lang: $('#f-lang').value };
+      var id = await act(function () { return rpc('save_driver', { p: p }); });
+      if (isNew) {
+        var tr = $('#f-truck').value.trim(), tl = $('#f-trailer').value.trim();
+        if (tr) await act(function () { return rpc('add_driver_id', { p_driver_id: id, p_id: tr, p_kind: 'truck' }); });
+        if (tl) await act(function () { return rpc('add_driver_id', { p_driver_id: id, p_id: tl, p_kind: 'trailer' }); });
+        await loadDrivers();
+        var nd = S.dmap[id];
+        await viewDrivers();
+        $('#form').innerHTML = '<h2>' + esc(nd.name) + ' er oprettet</h2><p>Send dette link til chaufføren:</p><p class="mono" style="word-break:break-all">' + esc(driverLink(nd)) + '</p>' +
+          '<div class="row"><button class="btn" id="cp">Kopiér link</button>' + (nd.phone ? '<a class="btn ghost" href="sms:' + esc(nd.phone.replace(/\s/g, '')) + '?body=' + encodeURIComponent('CMR-app: ' + driverLink(nd)) + '">Send SMS</a>' : '') + '</div>';
+        $('#cp').onclick = function () { copy(driverLink(nd)); };
+      } else { toast('Gemt'); await viewDrivers(); }
+    };
+    if (!isNew) {
+      $('#f-cancel').onclick = function () { driverForm(null); };
+      $('#f-addid').onclick = async function () {
+        var v = $('#f-newid').value.trim(); if (!v) return;
+        await act(function () { return rpc('add_driver_id', { p_driver_id: d.id, p_id: v, p_kind: $('#f-kind').value }); }, 'Reg.nr. tilføjet');
+        await loadDrivers(); viewDrivers().then(function () { driverForm(S.dmap[d.id]); });
+      };
+      $$('[data-rmid]', f).forEach(function (b) {
+        b.onclick = async function () {
+          await act(function () { return rpc('remove_driver_id', { p_driver_id: d.id, p_id: b.dataset.rmid }); }, 'Reg.nr. fjernet');
+          await loadDrivers(); viewDrivers().then(function () { driverForm(S.dmap[d.id]); });
+        };
+      });
+    }
+  }
+
+  // Klik på række i tabeller (uden for tur-siden)
+  document.addEventListener('click', function (e) {
+    var tr = e.target.closest('tr[data-go]');
+    if (tr && !e.target.closest('a,button,select,input')) location.hash = tr.dataset.go;
+  });
+
+  boot();
+})();
+</script>
 </body>
 </html>

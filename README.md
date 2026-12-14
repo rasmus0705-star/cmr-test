@@ -1,20 +1,22 @@
-# CMR · Test v1
+# CMR · Test v1.1
 
-[Chaufførappen](https://rasmus0705-star.github.io/cmr-test/), [eksempeldemoen](https://rasmus0705-star.github.io/cmr-test/?demo=1) og [dispo-siden](https://rasmus0705-star.github.io/cmr-test/dispo.html) bruger samme GitHub Pages-site. Demoen bruger eksempeldata og simulerer mails. Så længe testforbindelsen ikke er sat op, åbner det almindelige link eksempeldemoen. Den tilsluttede app kræver et personligt chaufførlink.
+[Chaufførappen](https://rasmus0705-star.github.io/cmr-test/), [eksempeldemoen](https://rasmus0705-star.github.io/cmr-test/?demo=1) og [dispo-siden](https://rasmus0705-star.github.io/cmr-test/dispo.html) bruger samme GitHub Pages-site. Uden en konfigureret Supabase-forbindelse åbner det almindelige link demoen. Et personligt chaufførlink åbner den tilsluttede app, når testprojektet er klar.
 
-## Sæt testforbindelsen op
+## Arbejdsgang
 
-1. Kør `supabase/schema.sql`, derefter `supabase/storage.sql`, i et dedikeret Supabase-testprojekt. Tilføj disponentens e-mail med små bogstaver i `dispatchers`. Brug eventuelt tabellens editor. Under **Authentication → URL Configuration** sættes **Site URL** til appens rod og `https://rasmus0705-star.github.io/cmr-test/dispo.html` til en tilladt redirect. Til magic links til eksterne testere skal Auth have en mailleverandør, der kan levere til dem.
-2. Udfyld projektets URL og **publishable**- eller **anon**-nøgle i `config.js`. `CC_DEFAULT` er valgfri. `config.js` er offentlig, så brug kun den offentlige API-nøgle. Ved en ny udgivelse opdateres cachenavnet i `sw.js`.
-3. Opret et Google Apps Script-projekt med Gmail-testkontoen. Kopiér `Code.gs`, `diverParser.gs` og manifestet fra `apps-script/`. Angiv `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `APP_URL`, `ALLOWED_SENDERS` og `ADMIN_EMAIL` i **Script Properties**. Kør `setup()` og godkend Gmail-adgangen. Jobbet sender hverdagsoversigten ved første opnåelige kørsel fra kl. 07.30 dansk tid.
-4. Log ind på dispo-siden. Opret testchaufførerne og kopiér deres personlige links. På en installeret PWA kan chaufføren indsætte hele sit link på adgangsskærmen, hvis browseren og hjemmeskærmsappen har hver sin lokale lagring.
-5. Gennemfør scenarie 1 fra spec’en ved at videresende én testmail fra dispos Outlook med Gmail-testadressen på cc. Kontrollér både chaufførens fane og dispo-siden, før resten af testplanen køres.
+Chaufførappen laver én PDF pr. sending og gemmer den i en lokal udbakke, indtil Supabase accepterer indsendelsen. Det gælder også leveringer uden underskrift. Dispo-siden bruger Supabase-login med e-mail og adgangskode og viser ture, sendinger, dokumenter og tildelinger.
 
-Apps Script gemmer sin service-nøgle i Script Properties. Brug kun anonymiserede rutemails i det offentlige repository. Oprindelige rutemails håndteres af testkontoen og den private database.
+Cloudflare-Workeren er v1.1's mailintegration. Den bruger Diver-parseren til indgående rutemails og Brevo til udgående mail. Den eksisterende Gmail-videresendelse er et separat trin, indtil Workeren er konfigureret og testet. Apps Script-filerne hører til v1.0.
 
-## Detaljer om testen
+- [Opsætning af Supabase, Cloudflare og Brevo](docs/OPSAETNING.md)
+- [Implementering og testplan](docs/SPEC-cmr-test-v1.1.md)
+- [Datalaget i chaufførappen](docs/INTEGRATION.md)
+- [Opgaverne i rækkefølge](docs/CODEX.md)
 
-- Chaufføren kan sende én A4-PDF pr. sending eller JPEG’er med tidsstempel og GPS, når telefonen giver adgang til position. Udbakken gemmer bilag lokalt, indtil Supabase har accepteret indsendelsen.
-- Tildelingslinket åbner en side med chaufførens navn. Tildelingen sker, når disponenten trykker **Bekræft tildeling**. Linket forbruges efter tildeling.
-- `node parser/diverParser.test.js` kører de fem anonymiserede parser-tests.
-- [Spec og testplan](SPEC-cmr-test-v1.md) beskriver de 12 scenarier.
+Brug kun anonymiserede rutemails i det offentlige repository. Læg kun Supabases offentlige nøgle i `config.js`. Workerens hemmeligheder sættes i Cloudflare.
+
+## Lokale tests
+
+- Parser: `node parser/diverParser.test.js`
+- Worker: `npm ci` og `npm test` fra `worker/`.
+- Database og browser: se `supabase/test/run.sh` og [tests/e2e/README.md](tests/e2e/README.md). Brug en særskilt lokal testdatabase.

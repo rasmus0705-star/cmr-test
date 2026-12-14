@@ -1,0 +1,226 @@
+From: Test Dispo <dispo@test.dk>
+To: cmr-test@beersniffer.dk
+Subject: VS: Driver Instruction Trip 26I99990003
+Message-ID: <trip2-forwarded.eml@test.local>
+Date: Mon, 14 Dec 2026 08:00:00 +0100
+MIME-Version: 1.0
+Content-Type: multipart/alternative;
+ boundary="===============5443089156471898165=="
+
+--===============5443089156471898165==
+Content-Type: text/plain; charset="windows-1252"
+Content-Transfer-Encoding: quoted-printable
+
+Hej
+
+Se rute nedenfor.
+
+Med venlig hilsen
+Disponent
+
+Fra: Diver <diver@example.com>
+Sendt: 13. december 2026 17:15
+Til: Disponent <dispo@example.com>
+Emne: Driver Instruction Trip 26I99990003
+
+BC11AAA / BC22AAA /
+
+Load: BE-9090 MELLE / BE-9042 GENT / BE-2547 LINT / NL-5015 BS TILBURG
+Unload: DK-9632 M=D8LDRUP / DK-9550 MARIAGER / DK-8000 AARHUS
+
+Trip in KM: 1185
+
+Loading: 2026/12/10 -
+AFSENDER 1
+TESTSTRAAT 1
+BE-9090 MELLE
+Pickup Mark and No:
+Pickup Comment:
+
+Cargo: 1 IPLL / 1065.00 KG / .500 L
+Content: Beer
+Loading ref:
+Destination: DK-9550 MARIAGER
+
+Loading: 2026/12/08 -
+AFSENDER 2
+TESTSTRAAT 2
+BE-9042 GENT
+Pickup Mark and No: TRO-000001
+Pickup Comment: ANNOUNCE AT WAREHOUSE 35
+
+Cargo: 2 CLL / 136.00 KG / .800 L
+Content:
+Loading ref: TRO-000001
+Destination: DK-8000 AARHUS
+
+Cargo: 2 CLL / 251.00 KG / .600 L
+Content:
+Loading ref: TRO-000002
+Destination: DK-8000 AARHUS
+
+Cargo: 2 CLL / 152.00 KG / .800 L
+Content:
+Loading ref: TRO-000003
+Destination: DK-8000 AARHUS
+
+Loading: 2026/12/09 -
+AFSENDER 3
+TESTSTRAAT 3
+BE-2547 LINT
+Pickup Mark and No:
+Pickup Comment:
+
+Cargo: 4 EUR / 3800.00 KG / 1.600 L
+Content: Beer
+Loading ref:
+Destination: DK-9550 MARIAGER
+
+Loading: 2026/12/10 -
+AFSENDER 4
+TESTSTRAAT 4
+NL-5015 BS TILBURG
+Pickup Mark and No: 40000-11
+Pickup Comment:
+
+Cargo: 32 PLL / 5674.00 KG / 9.000 L
+Content: PACKAING
+Loading ref: 40000-11
+Destination: DK-9632 M=D8LDRUP
+
+: VIANL2 (ref: )
+
+Delivery: 2026/12/15 -
+MODTAGER 1
+TESTVEJ 1
+DK-9632 M=D8LDRUP
+Delivery Mark and No: 40000-11
+Delivery Comment:
+
+Delivery: -
+MODTAGER 2
+TESTVEJ 2
+DK-9550 MARIAGER
+Delivery Mark and No:
+Delivery Comment:
+
+Delivery: -
+MODTAGER 3
+TESTVEJ 3
+DK-8000 AARHUS
+Delivery Mark and No: TRO-000001
+Delivery Comment: DKSAFE000000001
+
+
+
+
+--===============5443089156471898165==
+Content-Type: text/html; charset="windows-1252"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+<html><body><p style=3D"font-family:Calibri">Hej<br>
+<br>
+Se rute nedenfor.<br>
+<br>
+Med venlig hilsen<br>
+Disponent<br>
+<br>
+Fra: Diver &lt;diver@example.com&gt;<br>
+Sendt: 13. december 2026 17:15<br>
+Til: Disponent &lt;dispo@example.com&gt;<br>
+Emne: Driver Instruction Trip 26I99990003<br>
+<br>
+BC11AAA / BC22AAA /<br>
+<br>
+Load: BE-9090 MELLE / BE-9042 GENT / BE-2547 LINT / NL-5015 BS TILBURG<br>
+Unload: DK-9632 M=D8LDRUP / DK-9550 MARIAGER / DK-8000 AARHUS<br>
+<br>
+Trip in KM: 1185<br>
+<br>
+Loading: 2026/12/10 -<br>
+AFSENDER 1<br>
+TESTSTRAAT 1<br>
+BE-9090 MELLE<br>
+Pickup Mark and No:<br>
+Pickup Comment:<br>
+<br>
+Cargo: 1 IPLL / 1065.00 KG / .500 L<br>
+Content: Beer<br>
+Loading ref:<br>
+Destination: DK-9550 MARIAGER<br>
+<br>
+Loading: 2026/12/08 -<br>
+AFSENDER 2<br>
+TESTSTRAAT 2<br>
+BE-9042 GENT<br>
+Pickup Mark and No: TRO-000001<br>
+Pickup Comment: ANNOUNCE AT WAREHOUSE 35<br>
+<br>
+Cargo: 2 CLL / 136.00 KG / .800 L<br>
+Content:<br>
+Loading ref: TRO-000001<br>
+Destination: DK-8000 AARHUS<br>
+<br>
+Cargo: 2 CLL / 251.00 KG / .600 L<br>
+Content:<br>
+Loading ref: TRO-000002<br>
+Destination: DK-8000 AARHUS<br>
+<br>
+Cargo: 2 CLL / 152.00 KG / .800 L<br>
+Content:<br>
+Loading ref: TRO-000003<br>
+Destination: DK-8000 AARHUS<br>
+<br>
+Loading: 2026/12/09 -<br>
+AFSENDER 3<br>
+TESTSTRAAT 3<br>
+BE-2547 LINT<br>
+Pickup Mark and No:<br>
+Pickup Comment:<br>
+<br>
+Cargo: 4 EUR / 3800.00 KG / 1.600 L<br>
+Content: Beer<br>
+Loading ref:<br>
+Destination: DK-9550 MARIAGER<br>
+<br>
+Loading: 2026/12/10 -<br>
+AFSENDER 4<br>
+TESTSTRAAT 4<br>
+NL-5015 BS TILBURG<br>
+Pickup Mark and No: 40000-11<br>
+Pickup Comment:<br>
+<br>
+Cargo: 32 PLL / 5674.00 KG / 9.000 L<br>
+Content: PACKAING<br>
+Loading ref: 40000-11<br>
+Destination: DK-9632 M=D8LDRUP<br>
+<br>
+: VIANL2 (ref: )<br>
+<br>
+Delivery: 2026/12/15 -<br>
+MODTAGER 1<br>
+TESTVEJ 1<br>
+DK-9632 M=D8LDRUP<br>
+Delivery Mark and No: 40000-11<br>
+Delivery Comment:<br>
+<br>
+Delivery: -<br>
+MODTAGER 2<br>
+TESTVEJ 2<br>
+DK-9550 MARIAGER<br>
+Delivery Mark and No:<br>
+Delivery Comment:<br>
+<br>
+Delivery: -<br>
+MODTAGER 3<br>
+TESTVEJ 3<br>
+DK-8000 AARHUS<br>
+Delivery Mark and No: TRO-000001<br>
+Delivery Comment: DKSAFE000000001<br>
+<br>
+<br>
+<br>
+</p></body></html>
+
+--===============5443089156471898165==--
