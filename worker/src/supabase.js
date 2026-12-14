@@ -2,6 +2,7 @@
 // Virker med både ny nøgle (sb_secret_…) og gammel service_role-JWT (eyJ…).
 
 export function supabase(env) {
+  if (env.PILOT_GATEWAY_URL) return pilotGateway(env);
   const base = String(env.SUPABASE_URL || '').replace(/\/$/, '');
   const key = env.SUPABASE_SERVICE_KEY;
   if (!base || !key) throw new Error('SUPABASE_URL eller SUPABASE_SERVICE_KEY mangler');
@@ -17,9 +18,10 @@ export function supabase(env) {
 
   return {
     rpc: (fn, args = {}) => req('/rest/v1/rpc/' + fn, { method: 'POST', body: JSON.stringify(args) }),
-    select: (pathAndQuery) => req('/rest/v1/' + pathAndQuery),
-    insert: (table, rows) =>
-      req('/rest/v1/' + table, { method: 'POST', headers: { prefer: 'return=minimal' }, body: JSON.stringify(rows) }),
+    driverName: async id => (await req('/rest/v1/drivers?select=name&id=eq.' + encodeURIComponent(id)))[0]?.name,
+    enqueueIngestConfirmation: ({to,subject,body}) =>
+      req('/rest/v1/mail_outbox', { method:'POST', headers:{prefer:'return=minimal'},
+        body:JSON.stringify([{kind:'ingest_ok',to_emails:[to],subject,body}]) }),
 
     // Signerede links til filer i bucket "cmr" (Brevo henter vedhæftningerne selv)
     async signedUrls(paths, expiresIn = 86400) {
@@ -33,5 +35,26 @@ export function supabase(env) {
 
     removeFiles: (paths) =>
       req('/storage/v1/object/cmr', { method: 'DELETE', body: JSON.stringify({ prefixes: paths }) }),
+  };
+}
+
+
+function pilotGateway(env) {
+  if (!env.PILOT_GATEWAY_TOKEN) throw new Error('Pilot gateway token is missing');
+  async function rpc(action,args={}) {
+    const response=await fetch(env.PILOT_GATEWAY_URL,{
+      method:'POST',
+      headers:{'content-type':'application/json','x-cmr-pilot-key':env.PILOT_GATEWAY_TOKEN},
+      body:JSON.stringify({action,args}),
+      signal:AbortSignal.timeout(20000),
+    });
+    if(!response.ok) throw new Error('Pilot gateway HTTP '+response.status);
+    return response.json();
+  }
+  return {
+    rpc,
+    driverName:id=>rpc('driver_name',{id}),
+    enqueueIngestConfirmation:message=>rpc('ingest_confirmation',message),
+    signedUrls:paths=>rpc('sign_pending_files',{paths}),
   };
 }

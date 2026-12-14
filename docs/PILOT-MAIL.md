@@ -1,0 +1,16 @@
+# Mail i den delte CMR-pilot
+
+Piloten bruger det private skema `cmr_pilot` i Rom-sniffers Supabase-projekt og bucket `cmr-pilot`. Cloudflare Worker `cmr-pilot-worker` bruger Edge Function `cmr-pilot-mail` til et begrænset sæt CMR-operationer.
+Edge Function bruger projektets interne nøgle til én RPC og til signerede CMR-bilag. Workeren får en særskilt pilotspecifik nøgle.
+
+## Udgivelse og test
+
+1. Kør `supabase/pilot-mail.sql` efter `supabase/pilot-access.sql`. Deploy Edge Function med dens egen headergodkendelse.
+2. Sæt samme tilfældige, pilotspecifikke nøgle i Supabase-hemmeligheden `CMR_PILOT_GATEWAY_TOKEN` og Worker-hemmeligheden `PILOT_GATEWAY_TOKEN`. Sæt også de øvrige Worker-hemmeligheder, der er angivet i `worker/wrangler.pilot.toml`.
+3. Deploy med `wrangler.pilot.toml` og `MAIL_MODE=hold`. Kontrollér `/health` og den tokenbeskyttede `POST /ingest` med en anonymiseret fixture. Hold lader udgående dokumenter og meddelelser blive i kø.
+4. Sæt Email Routing for `cmr-test@beersniffer.dk` til Workeren, når den tekniske test er gennemført. Workeren videresender almindelige mails og mails, der ikke kan behandles, til den eksisterende verificerede Gmail-destination.
+5. Udgående pilotmail bruger `MAIL_MODE=cloudflare` og en fast verificeret modtager i `PILOT_MAIL_TO`. Test kun med fiktive rutemails og PDF'er. Cloudflare Email Sending skal acceptere pilotens afsenderdomæne.
+6. Brug [dispo-siden](https://rasmus0705-star.github.io/cmr-test/dispo.html) til at se turen og kopiere chaufførlinket. Scan et fiktivt fragtbrev, kontrollér PDF'en i dispo, og kontrollér pilotens Gmail for den udgående mail, når afsendelse er slået til.
+
+Automatisk sletning af filer og ture er slået fra i den delte pilot.
+Det almindelige Worker-setup til et dedikeret Supabase-projekt kan stadig findes i [OPSAETNING.md](OPSAETNING.md).

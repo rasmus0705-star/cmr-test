@@ -1,0 +1,51 @@
+-- Integration for the shared CMR pilot. Run after pilot-access.sql.
+begin;
+set local lock_timeout = '2s';
+
+create or replace function public.cmr_pilot_worker_rpc(p_action text, p_args jsonb)
+returns jsonb language plpgsql security definer
+set search_path = pg_catalog, cmr_pilot, pg_temp as $$
+declare result jsonb;
+begin
+  case p_action
+  when 'ingest_trip' then
+    return cmr_pilot.ingest_trip(p_args -> 'p', p_args ->> 'p_dispo_email',
+      p_args ->> 'p_hauler_email', p_args ->> 'p_subject', p_args ->> 'p_body');
+  when 'queue_who_drives' then
+    return to_jsonb(cmr_pilot.queue_who_drives((p_args ->> 'p_trip_id')::uuid, p_args ->> 'p_app_url'));
+  when 'driver_name' then
+    select to_jsonb(d.name) into result from cmr_pilot.drivers d where d.id = (p_args ->> 'id')::uuid;
+    return result;
+  when 'ingest_confirmation' then
+    insert into cmr_pilot.mail_outbox(kind,to_emails,subject,body)
+    values ('ingest_ok', array[p_args ->> 'to'], left(p_args ->> 'subject',500), left(p_args ->> 'body',8000));
+    return null;
+  when 'pending_cmr' then
+    return cmr_pilot.pending_cmr(least(10,greatest(1,coalesce((p_args ->> 'p_limit')::int,5))));
+  when 'mark_cmr_sent' then
+    perform cmr_pilot.mark_cmr_sent((p_args ->> 'p_id')::uuid,
+      (p_args ->> 'p_ok')::boolean, left(p_args ->> 'p_error',500));
+    return null;
+  when 'pending_mail' then
+    select coalesce(jsonb_agg(m), '[]'::jsonb) into result from cmr_pilot.pending_mail(least(10,greatest(1,coalesce((p_args ->> 'p_limit')::int,5)))) m;
+    return result;
+  when 'mark_mail_sent' then
+    perform cmr_pilot.mark_mail_sent((p_args ->> 'p_id')::bigint,
+      (p_args ->> 'p_ok')::boolean, left(p_args ->> 'p_error',500));
+    return null;
+  when 'queue_digest' then
+    return to_jsonb(cmr_pilot.queue_digest(p_args ->> 'p_app_url', p_args ->> 'p_tz'));
+  when 'signable_files' then
+    select coalesce(jsonb_agg(distinct f.path), '[]'::jsonb) into result
+      from cmr_pilot.cmr_docs c cross join lateral unnest(c.files) as f(path)
+     where c.status = 'pending' and f.path in (select jsonb_array_elements_text(p_args -> 'paths'));
+    return result;
+  else
+    raise exception 'Unsupported pilot operation' using errcode = '22023';
+  end case;
+end $$;
+
+revoke all on function public.cmr_pilot_worker_rpc(text, jsonb) from public, anon, authenticated, service_role;
+grant execute on function public.cmr_pilot_worker_rpc(text, jsonb) to service_role;
+notify pgrst, 'reload schema';
+commit;

@@ -14,6 +14,7 @@ import { sendMail, htmlToText, buildCmrMail } from './mail.js';
 
 const { parseDiver } = parser;
 const TZ = 'Europe/Copenhagen';
+const MAX_INBOUND = 1024 * 1024;
 
 // ---------- Mail ind ----------------------------------------------------
 
@@ -39,7 +40,13 @@ export async function ingestRaw(env, raw, envelope = {}) {
   const own = String(envelope.to || '').toLowerCase();
 
   if (!senderAllowed(from, env.ALLOWED_SENDERS)) return { status: 'rejected', from };
-  if (env.REQUIRE_DMARC === '1') {
+  if (env.PILOT_GATEWAY_URL && envelope.from) {
+    // PostalMime preserves the order of the fields as received from Cloudflare.
+    const auth = header(mail, 'authentication-results');
+    const cloudflare = /^mx\.cloudflare\.net\s*;/i.test(auth);
+    const dmarc = /(?:^|;)\s*dmarc\s*=\s*pass(?=\s|;|$)/i.test(auth);
+    if (!cloudflare || !dmarc) return { status: 'rejected', from, reason: 'dmarc' };
+  } else if (env.REQUIRE_DMARC === '1') {
     const auth = (header(mail, 'arc-authentication-results') + ' ' + header(mail, 'authentication-results')).toLowerCase();
     if (!/dmarc=pass/.test(auth)) return { status: 'rejected', from, reason: 'dmarc' };
   }
@@ -75,7 +82,7 @@ export async function ingestRaw(env, raw, envelope = {}) {
 
   if (env.CONFIRM_INGEST === '1' && !asked && !res.locked) {   // låst tur: databasen giver selv besked ved nyt reg.nr.
     const who = res.driver_id
-      ? (await db.select(`drivers?select=name&id=eq.${res.driver_id}`))[0]?.name || '?'
+      ? await db.driverName(res.driver_id) || '?'
       : 'ingen (skal vælges)';
     const lines = [
       `Tur ${res.trip_no} er ${res.created ? 'oprettet' : 'opdateret'} i CMR-appen.`,
@@ -86,11 +93,9 @@ export async function ingestRaw(env, raw, envelope = {}) {
       ...(parsed.warnings.length ? ['', 'Advarsler fra læsningen af mailen:', ...parsed.warnings.map((w) => '• ' + w)] : []),
     ];
     lines.push('', `Åbn turen: ${appUrl(env)}dispo.html#tur-${res.trip_id}`);
-    await db.insert('mail_outbox', [{
-      kind: 'ingest_ok', to_emails: [from],
-      subject: `Tur ${res.trip_no} modtaget · ${who}`,
-      body: lines.join('\n'),
-    }]);
+    await db.enqueueIngestConfirmation({
+      to:from,subject:`Tur ${res.trip_no} modtaget · ${who}`,body:lines.join('\n'),
+    });
   }
 
   return { status: 'ok', from, hauler, tripNo: res.trip_no, tripId: res.trip_id, created: res.created,
@@ -105,6 +110,7 @@ function appUrl(env) {
 // ---------- Mail ud -----------------------------------------------------
 
 export async function sendPendingCmr(env, limit = 5) {
+  if (env.MAIL_MODE === 'hold') return { found: 0, sent: 0 };
   const db = supabase(env);
   const list = (await db.rpc('pending_cmr', { p_limit: limit })) || [];
   let sent = 0;
@@ -123,6 +129,7 @@ export async function sendPendingCmr(env, limit = 5) {
 }
 
 export async function flushOutbox(env, limit = 10) {
+  if (env.MAIL_MODE === 'hold') return { found: 0, sent: 0 };
   const db = supabase(env);
   const list = (await db.rpc('pending_mail', { p_limit: limit })) || [];
   let sent = 0;
@@ -168,10 +175,10 @@ export async function runSchedule(env, date) {
   const out = {};
   const weekday = !['Sat', 'Sun'].includes(t.weekday);
   out.cmr = await sendPendingCmr(env, 5);
-  if (weekday && t.hour === 7 && t.minute >= 30) {        // 07:30–07:59, højst én oversigt pr. disponent pr. dag
+  if (env.MAIL_MODE !== 'hold' && weekday && t.hour === 7 && t.minute >= 30) {        // 07:30–07:59, højst én oversigt pr. disponent pr. dag
     out.digest = await supabase(env).rpc('queue_digest', { p_app_url: appUrl(env), p_tz: TZ });
   }
-  if (t.hour === 3 && t.minute >= 15 && t.minute < 20) {   // 03:15–03:19
+  if (!env.PILOT_GATEWAY_URL && t.hour === 3 && t.minute >= 15 && t.minute < 20) {   // 03:15–03:19
     out.purge = await purge(env);
   }
   out.outbox = await flushOutbox(env, 10);
@@ -184,14 +191,22 @@ export default {
   async email(message, env, ctx) {
     let res;
     try {
+      if (message.rawSize > MAX_INBOUND && env.PILOT_GATEWAY_URL) {
+        if (env.FORWARD_TO) await message.forward(env.FORWARD_TO);
+        return;
+      }
       const raw = await new Response(message.raw).arrayBuffer();
       res = await ingestRaw(env, raw, { from: message.from, to: message.to });
     } catch (e) {
       res = { status: 'error', error: e.message };
     }
-    console.log('Mail ind', JSON.stringify(res));
+    console.log('Mail ind', {status:res.status,assigned:res.assign||null});
 
     if (res.status === 'rejected') {
+      if(env.PILOT_GATEWAY_URL && env.FORWARD_TO){
+        await message.forward(env.FORWARD_TO);
+        return;
+      }
       message.setReject('Afsender er ikke godkendt til CMR-appen');
       return;
     }
@@ -212,8 +227,11 @@ export default {
     if (url.pathname === '/health') return new Response('ok');
     if (url.pathname === '/ingest' && request.method === 'POST') {
       if (!env.TEST_TOKEN || request.headers.get('x-test-token') !== env.TEST_TOKEN) return new Response('forbidden', { status: 403 });
+      if (Number(request.headers.get('content-length')) > MAX_INBOUND) return new Response('too large',{status:413});
       const raw = await request.arrayBuffer();
-      const res = await ingestRaw(env, raw, { from: '', to: url.searchParams.get('to') || '' });
+      if(raw.byteLength>MAX_INBOUND)return new Response('too large',{status:413});
+      const ingestEnv=env.PILOT_GATEWAY_URL?{...env, ALLOWED_SENDERS:env.ALLOWED_SENDERS+',dispo@test.dk'}:env;
+      const res = await ingestRaw(ingestEnv, raw, { from: '', to: url.searchParams.get('to') || '' });
       if (res.status === 'ok') await flushOutbox(env, 5);
       return Response.json(res, { status: res.status === 'ok' ? 200 : 422 });
     }

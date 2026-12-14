@@ -6,8 +6,9 @@
 
 Chaufførappen laver én PDF pr. sending og gemmer den i en lokal udbakke, indtil Supabase accepterer indsendelsen. Det gælder også leveringer uden underskrift. Dispo-siden bruger Supabase-login med e-mail og adgangskode og viser ture, sendinger, dokumenter og tildelinger.
 
-Cloudflare-Workeren er v1.1's mailintegration. Den bruger Diver-parseren til indgående rutemails og Brevo til udgående mail. Den eksisterende Gmail-videresendelse er et separat trin, indtil Workeren er konfigureret og testet. Apps Script-filerne hører til v1.0.
+Cloudflare-Workeren er v1.1's mailintegration. Den bruger Diver-parseren til indgående rutemails og Brevo til udgående mail. Den delte pilot bruger Cloudflare til modtagelse og en særskilt opsætning til test af udgående mail. Apps Script-filerne hører til v1.0.
 
+- [Mail i den delte pilot](docs/PILOT-MAIL.md)
 - [Opsætning af Supabase, Cloudflare og Brevo](docs/OPSAETNING.md)
 - [Implementering og testplan](docs/SPEC-cmr-test-v1.1.md)
 - [Datalaget i chaufførappen](docs/INTEGRATION.md)

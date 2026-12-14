@@ -1,0 +1,88 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { test } from 'node:test';
+import vm from 'node:vm';
+import worker, { ingestRaw, runSchedule } from '../src/index.js';
+import { sendMail } from '../src/mail.js';
+
+test('pilot ingest reaches only the scoped gateway, and hold keeps both queues intact', async t => {
+  const raw=await readFile(new URL('./fixtures/trip2-forwarded.eml',import.meta.url));
+  const actions=[];
+  t.mock.method(globalThis,'fetch',async (url,options)=>{
+    assert.equal(url,'https://pilot.example/functions/v1/cmr-pilot-mail');
+    assert.equal(options.headers['x-cmr-pilot-key'],'test-key');
+    const data=JSON.parse(options.body);
+    actions.push(data.action);
+    assert.equal(data.args.p.tripNo,'26I99990003');
+    return Response.json({trip_id:'synthetic',trip_no:data.args.p.tripNo,created:true,assign_status:'auto',shipments:6});
+  });
+  const env = {
+    PILOT_GATEWAY_URL:'https://pilot.example/functions/v1/cmr-pilot-mail',PILOT_GATEWAY_TOKEN:'test-key',
+    TEST_TOKEN:'http-test',ALLOWED_SENDERS:'tester@example.com',MAIL_MODE:'hold',
+  };
+  const makeRequest=token=>new Request('https://worker.example/ingest',{method:'POST',headers:{'x-test-token':token},body:raw});
+  assert.equal((await worker.fetch(makeRequest('wrong'),env)).status,403);
+  const response=await worker.fetch(makeRequest('http-test'),env);
+  assert.equal(response.status,200);
+  assert.equal((await response.json()).tripNo,'26I99990003');
+  await runSchedule(env,new Date('2026-12-14T06:35:00Z'));
+  assert.deepEqual(actions,['ingest_trip']);
+});
+
+test('scoped gateway rejects anonymous and unsupported operations before contacting Supabase', async () => {
+  const source=await readFile(new URL('../../supabase/functions/cmr-pilot-mail/index.ts',import.meta.url),'utf8');
+  const secret='1'.repeat(64), calls=[];
+  let handler;
+  vm.runInNewContext(source,{
+    Deno:{env:{get:key=>({CMR_PILOT_GATEWAY_TOKEN:secret,SUPABASE_URL:'https://db.example',
+      SUPABASE_SERVICE_ROLE_KEY:'server-test-key'})[key]},serve:f=>{handler=f}},
+    Request,Response,URL,AbortSignal,TextEncoder,crypto,console,
+    fetch:async (url,options)=>{
+      calls.push({url:url.href,body:JSON.parse(options.body)});
+      return Response.json({ok:true});
+    },
+  });
+  const request=(key,action,args={})=>new Request('https://edge.example',{
+    method:'POST',headers:{'x-cmr-pilot-key':key},body:JSON.stringify({action,args}),
+  });
+  assert.equal((await handler(request('2'.repeat(64),'ingest_trip'))).status,403);
+  assert.equal((await handler(request(secret,'removeFiles'))).status,400);
+  assert.equal((await handler(request(secret,'sign_pending_files',{paths:['other-bucket/a.pdf']}))).status,400);
+  assert.equal(calls.length,0);
+  assert.equal((await handler(request(secret,'ingest_trip'))).status,200);
+  assert.deepEqual(calls,[{url:'https://db.example/rest/v1/rpc/cmr_pilot_worker_rpc',body:{p_action:'ingest_trip',p_args:{}}}]);
+});
+
+test('Cloudflare pilot includes PDF bytes and sends only to the configured test recipient', async t => {
+  const bytes=new TextEncoder().encode('%PDF-1.4 fixture');
+  t.mock.method(globalThis,'fetch',async url=>{
+    assert.equal(url,'https://pilot.example/signed-file');
+    return new Response(bytes);
+  });
+  let message;
+  await sendMail({
+    MAIL_MODE:'cloudflare',PILOT_EMAIL:{send:async m=>{message=m;return {messageId:'synthetic'}}},
+    PILOT_MAIL_TO:'verified@example.com',MAIL_FROM:'sender@example.com',
+  },{
+    to:['customer@example.com'],subject:'CMR',text:'Fiktiv CMR',
+    attachments:[{url:'https://pilot.example/signed-file',name:'test.pdf'}],
+  });
+  assert.equal(message.to,'verified@example.com');
+  assert.equal(message.attachments[0].type,'application/pdf');
+  assert.deepEqual(new Uint8Array(message.attachments[0].content),bytes);
+});
+
+test('pilot Email Routing trusts only the first Cloudflare authentication field', async () => {
+  const env = { PILOT_GATEWAY_URL: 'https://pilot.example', ALLOWED_SENDERS: 'dispo@test.dk' };
+  const envelope = { from: 'dispo@test.dk', to: 'cmr@pilot.example' };
+  const passing = 'Authentication-Results: mx.cloudflare.net; dmarc=pass header.from=test.dk';
+  const failing = 'Authentication-Results: mx.cloudflare.net; dmarc=fail header.from=test.dk';
+  const other = 'Authentication-Results: mx.example.net; dmarc=pass header.from=test.dk';
+  const plain = 'From: dispo@test.dk\r\nSubject: test\r\n\r\nA plain message';
+  const check = (...lines) => ingestRaw(env, new TextEncoder().encode([...lines, plain].join('\r\n')), envelope);
+
+  assert.equal((await check()).reason, 'dmarc');
+  assert.equal((await check(other, passing)).reason, 'dmarc');
+  assert.equal((await check(failing, passing)).reason, 'dmarc');
+  assert.equal((await check(passing, failing)).status, 'not_route');
+});

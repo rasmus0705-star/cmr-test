@@ -1,0 +1,27 @@
+# Shared Supabase pilot. Secrets are provisioned on the deployed Worker.
+name = "cmr-pilot-worker"
+main = "src/index.js"
+compatibility_date = "2026-12-14"
+workers_dev = true
+preview_urls = false
+
+[triggers]
+crons = ["* * * * *"]
+
+[observability]
+enabled = true
+
+[[send_email]]
+name = "PILOT_EMAIL"
+
+[vars]
+APP_URL = "https://rasmus0705-star.github.io/cmr-test/"
+INBOUND_ADDRESSES = "cmr-test@beersniffer.dk"
+MAIL_MODE = "hold"
+MAIL_FROM = "cmr-test@beersniffer.dk"
+MAIL_FROM_NAME = "CMR pilot"
+CONFIRM_INGEST = "0"
+REQUIRE_DMARC = "0"
+
+# PILOT_GATEWAY_URL, PILOT_GATEWAY_TOKEN, TEST_TOKEN, ALLOWED_SENDERS,
+# FORWARD_TO and PILOT_MAIL_TO belong in Cloudflare's Worker secrets.

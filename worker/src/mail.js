@@ -9,6 +9,24 @@ export async function sendMail(env, { to, subject, text, replyTo, attachments })
     console.log('MAIL (log)', { recipients: recipients.length, attachments: (attachments || []).length });
     return { mode: 'log' };
   }
+  if (env.MAIL_MODE === 'cloudflare') {
+    if (!env.PILOT_EMAIL || !env.PILOT_MAIL_TO || !env.MAIL_FROM) throw new Error('Cloudflare pilot mail is not configured');
+    const files = [];
+    let total = 0;
+    for (const attachment of attachments || []) {
+      const response = await fetch(attachment.url, {signal:AbortSignal.timeout(10000),redirect:'error'});
+      if(!response.ok) throw new Error('CMR attachment unavailable');
+      const content = await response.arrayBuffer();
+      total += content.byteLength;
+      if(total > 17 * 1024 * 1024) throw new Error('CMR attachments exceed the pilot mail size limit');
+      files.push({content,filename:attachment.name,
+        type:attachment.name.toLowerCase().endsWith('.pdf')?'application/pdf':'image/jpeg',disposition:'attachment'});
+    }
+    return env.PILOT_EMAIL.send({
+      from:{email:env.MAIL_FROM,name:env.MAIL_FROM_NAME||'CMR-appen'},
+      to:env.PILOT_MAIL_TO,subject:'[CMR pilot] '+subject,text,attachments:files,
+    });
+  }
   if (!env.BREVO_API_KEY || !env.MAIL_FROM) throw new Error('BREVO_API_KEY eller MAIL_FROM mangler');
 
   const body = {
