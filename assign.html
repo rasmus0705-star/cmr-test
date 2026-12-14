@@ -67,7 +67,7 @@
   function rpc(fn, args) {
     var h = { apikey: KEY, 'Content-Type': 'application/json' };
     if (KEY.indexOf('eyJ') === 0) h.Authorization = 'Bearer ' + KEY;
-    return fetch(BASE + '/rest/v1/rpc/' + fn, { method: 'POST', headers: h, body: JSON.stringify(args) })
+    return fetch(BASE + '/rest/v1/rpc/' + (C.RPC_PREFIX || '') + fn, { method: 'POST', headers: h, body: JSON.stringify(args) })
       .then(function (r) { return r.text().then(function (t) { var b = t ? JSON.parse(t) : null; if (!r.ok) throw new Error((b && b.message) || 'Fejl ' + r.status); return b; }); });
   }
   function show(kind, text) { var m = $('msg'); m.className = 'msg ' + kind; m.textContent = text; }

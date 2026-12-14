@@ -1,6 +1,6 @@
 # CMR · Test v1.1
 
-[Chaufførappen](https://rasmus0705-star.github.io/cmr-test/), [eksempeldemoen](https://rasmus0705-star.github.io/cmr-test/?demo=1) og [dispo-siden](https://rasmus0705-star.github.io/cmr-test/dispo.html) bruger samme GitHub Pages-site. Uden en konfigureret Supabase-forbindelse åbner det almindelige link demoen. Et personligt chaufførlink åbner den tilsluttede app, når testprojektet er klar.
+[Chaufførappen](https://rasmus0705-star.github.io/cmr-test/), [eksempeldemoen](https://rasmus0705-star.github.io/cmr-test/?demo=1) og [dispo-siden](https://rasmus0705-star.github.io/cmr-test/dispo.html) bruger samme GitHub Pages-site. Pilotens personlige chaufførlinks viser fiktive ture fra Rom-sniffers Supabase-projekt. Brug det særskilte demolink til at afprøve appen med browserens eksempeldata.
 
 ## Arbejdsgang
 
@@ -14,6 +14,10 @@ Cloudflare-Workeren er v1.1's mailintegration. Den bruger Diver-parseren til ind
 - [Opgaverne i rækkefølge](docs/CODEX.md)
 
 Brug kun anonymiserede rutemails i det offentlige repository. Læg kun Supabases offentlige nøgle i `config.js`. Workerens hemmeligheder sættes i Cloudflare.
+
+## Delt Supabase-projekt (pilot)
+
+`cmr_pilot` indeholder kun pilotens CMR-tabeller. Appen bruger de navngivne RPC-funktioner i [supabase/pilot-access.sql](supabase/pilot-access.sql) og den private Storage-bucket `cmr-pilot`. Dispo-siden har sin egen lokale login-session og får adgang via disponentlisten i pilotskemaet. På et dedikeret projekt bruges standardnavnene og den almindelige `cmr`-bucket.
 
 ## Lokale tests
 

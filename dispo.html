@@ -105,7 +105,7 @@
     return;
   }
   var sb = window.supabase.createClient(C.SUPABASE_URL, C.SUPABASE_ANON_KEY, {
-    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce' },
+    auth: { storageKey: C.AUTH_STORAGE_KEY || 'cmr-auth', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce' },
   });
   var S = { me: null, drivers: [], dmap: {}, timer: null, view: null, trip: null };
   var LANGS = { da: 'Dansk', en: 'English', pl: 'Polski', lt: 'Lietuvių', lv: 'Latviešu', ro: 'Română', bg: 'Български', uk: 'Українська', ru: 'Русский' };
@@ -116,7 +116,7 @@
   var $$ = function (s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function toast(msg, err) { var t = $('#toast'); t.textContent = msg; t.className = err ? 'err' : ''; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(function () { t.style.display = 'none'; }, err ? 6000 : 3000); }
-  async function rpc(fn, args) { var r = await sb.rpc(fn, args || {}); if (r.error) throw new Error(r.error.message); return r.data; }
+  async function rpc(fn, args) { var r = await sb.rpc((C.RPC_PREFIX || '') + fn, args || {}); if (r.error) throw new Error(r.error.message); return r.data; }
   async function act(fn, okMsg) { try { var r = await fn(); if (okMsg) toast(okMsg); return r; } catch (e) { toast(e.message, true); throw e; } }
   function iso(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   var TODAY = iso(new Date());

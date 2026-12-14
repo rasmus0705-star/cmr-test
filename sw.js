@@ -1,5 +1,5 @@
 // Increment with each release so installed phones get a new app shell.
-const VERSION = 'cmr-test-v1.1';
+const VERSION = 'cmr-test-v1.1-pilot.1';
 const ROOT = new URL('./', self.location);
 const INDEX = new URL('index.html', ROOT).href;
 const SHELL = ['./index.html', './config.js', './js/cmr-api.js', './js/cmr-pdf.js', './manifest.webmanifest',

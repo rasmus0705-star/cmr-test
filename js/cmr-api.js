@@ -61,7 +61,7 @@
     return body;
   }
   function rpc(fn, args) {
-    return call('/rest/v1/rpc/' + fn, { method: 'POST', headers: headers({ 'Content-Type': 'application/json' }), body: JSON.stringify(args) });
+    return call('/rest/v1/rpc/' + (C.RPC_PREFIX || '') + fn, { method: 'POST', headers: headers({ 'Content-Type': 'application/json' }), body: JSON.stringify(args) });
   }
   async function upload(path, blob) {
     try {
