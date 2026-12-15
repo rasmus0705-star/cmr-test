@@ -16,3 +16,7 @@ Automatisk sletning af filer og ture er slået fra i den delte pilot.
 Det almindelige Worker-setup til et dedikeret Supabase-projekt kan stadig findes i [OPSAETNING.md](OPSAETNING.md).
 
 Ved en senere virksomhedsopsætning skal afsenderen altid have PDF'en. Virksomheden skal kunne tilføje sin fælles indbakke som ekstra modtager.
+
+Den tidsstyrede pilotafsendelse understøtter både almindelige CMR'er og PDF'er uden underskrift. Sidstnævnte indeholder chaufførens billeder, og mailen angiver årsagen.
+
+På virksomhedens eget Worker-setup vælger "CMR_RECIPIENT_MODE" med værdien "order_sender" den oprindelige ordreafsender. En eventuel "CMR_SHARED_INBOX" får samme CMR som ekstra modtager. Lad feltet stå tomt, hvis kun afsenderen skal have PDF'en.

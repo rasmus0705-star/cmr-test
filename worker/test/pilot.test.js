@@ -95,7 +95,7 @@ test('pilot schedule claims and sends only the selected CMRs while the other que
   };
   const unrelated = {...selected,id:'unrelated',shipment:{loading_ref:'other-ref'}};
   const redirected = {...selected,id:'redirected',shipment:{loading_ref:'redirected-ref'},recipients:['other@example.com']};
-  const second = {...selected,id:'second',shipment:{loading_ref:'second-ref'},files:['private/two.pdf']};
+  const second = {...selected,id:'second',kind:'nosig',reason:'closed',shipment:{loading_ref:'second-ref'},files:['private/two.pdf']};
   const calls = [];
   const claims = new Set();
   t.mock.method(globalThis,'fetch',async (url,options)=>{
@@ -133,5 +133,6 @@ test('pilot schedule claims and sends only the selected CMRs while the other que
   assert.equal(runs.reduce((total,run)=>total+run.cmr.sent,0),2);
   assert.equal(messages.length,2);
   assert.ok(messages.every(message=>message.to===recipient&&message.attachments.length===1));
+  assert.ok(messages.some(message=>message.subject.includes('UDEN UNDERSKRIFT')&&message.text.includes('Lukket')));
   assert.equal(calls.filter(action=>action==='mark_cmr_sent').length,2);
 });

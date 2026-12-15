@@ -117,7 +117,15 @@ export async function sendPendingCmr(env, limit = 5) {
   for (const c of list) {
     try {
       const urls = await db.signedUrls(c.files, 86400);
-      await sendMail(env, buildCmrMail(c, urls));
+      const message = buildCmrMail(c, urls);
+      if (env.CMR_RECIPIENT_MODE === 'order_sender') {
+        const sender = c.trip.dispo_email;
+        if (!sender || !senderAllowed(sender, env.ALLOWED_SENDERS)) {
+          throw new Error('Ordren mangler en godkendt afsenderadresse');
+        }
+        message.to = [sender, env.CMR_SHARED_INBOX].filter(Boolean);
+      }
+      await sendMail(env, message);
       await db.rpc('mark_cmr_sent', { p_id: c.id, p_ok: true });
       sent++;
     } catch (e) {
@@ -144,7 +152,7 @@ async function sendPilotTestCmr(env) {
     const [document] = candidates;
     const recipient = document.trip.dispo_email;
     if (!approvedSenders.has(recipient) ||
-        document.kind !== 'cmr' || document.files.length !== 1 || !document.files[0].endsWith('.pdf') ||
+        !['cmr','nosig'].includes(document.kind) || document.files.length !== 1 || !document.files[0].endsWith('.pdf') ||
         document.recipients.length !== 1 || document.recipients[0] !== recipient) continue;
     try {
       const urls = await db.signedUrls(document.files);

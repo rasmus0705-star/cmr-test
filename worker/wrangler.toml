@@ -17,6 +17,8 @@ ALLOWED_SENDERS   = "din@arbejdsmail.dk"      # kommasepareret; "@firma.dk" godk
 MAIL_MODE         = "log"                        # "log" = skriv kun i loggen · "brevo" = send rigtigt
 MAIL_FROM         = "cmr@cmr.beersniffer.dk"     # skal være godkendt afsender/domæne i Brevo
 MAIL_FROM_NAME    = "CMR-appen (test)"
+CMR_RECIPIENT_MODE = "order_sender"              # The original order sender receives the CMR.
+CMR_SHARED_INBOX   = ""                          # Optional extra inbox for this company.
 ADMIN_EMAIL       = ""                           # Reply-To på systembeskeder
 FORWARD_TO        = ""                           # mails der ikke er rutemails videresendes hertil (bekræftet adresse i Email Routing)
 CONFIRM_INGEST    = "1"                          # "1" = dispo får kvittering for hver rutemail

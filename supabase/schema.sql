@@ -312,7 +312,7 @@ begin
   on conflict (trip_no) do update set
      truck = excluded.truck, trailer = excluded.trailer, other_id = excluded.other_id,
      vehicle_ids = excluded.vehicle_ids, km = excluded.km,
-     dispo_email = coalesce(excluded.dispo_email, trips.dispo_email),
+     dispo_email = coalesce(trips.dispo_email, excluded.dispo_email),
      hauler_email = coalesce(excluded.hauler_email, trips.hauler_email),
      raw_subject = excluded.raw_subject, raw_body = excluded.raw_body,
      warnings = excluded.warnings, updated_at = now()

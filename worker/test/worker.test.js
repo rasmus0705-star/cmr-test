@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import worker, { ingestRaw, localClock, runSchedule } from '../src/index.js';
+import worker, { ingestRaw, localClock, runSchedule, sendPendingCmr } from '../src/index.js';
 import { buildCmrMail, htmlToText, textToHtml } from '../src/mail.js';
 
 const fx = (n) => fs.readFileSync(new URL('./fixtures/' + n, import.meta.url));
@@ -121,4 +121,26 @@ test('tid i København og tidsplan', async () => {
 test('html → tekst og tekst → html', () => {
   assert.equal(htmlToText('<p>Load:&nbsp;A</p><div>B<br>C</div>'), 'Load: A\nB\nC');
   assert.match(textToHtml('Se https://x.dk/a?b=1 <nu>'), /<a href="https:\/\/x\.dk\/a\?b=1">.*&lt;nu&gt;/);
+});
+test('company CMR goes to the route sender and optionally the shared inbox', async () => {
+  const subject = {
+    id: 'cmr-1', kind: 'cmr', trip: { no: '26I99990001', dispo_email: 'dispo@test.dk' },
+    recipients: ['unrelated@example.com'], files: ['private/test.pdf'], created_at: '2026-12-15T12:00:00Z',
+  };
+  for (const inbox of ['', 'central@firma.dk', 'DISPO@TEST.DK']) {
+    const calls = mockFetch({
+      'rpc/pending_cmr': [subject],
+      '/storage/v1/object/sign/cmr': [{ path: subject.files[0], signedURL: '/object/sign/cmr/fake' }],
+      '/v3/smtp/email': { messageId: 'message' },
+    });
+    const result = await sendPendingCmr({
+      ...env, MAIL_MODE: 'brevo', BREVO_API_KEY: 'test', MAIL_FROM: 'cmr@firma.dk',
+      CMR_RECIPIENT_MODE: 'order_sender', CMR_SHARED_INBOX: inbox,
+    });
+    const sent = calls.filter(call => call.path === '/v3/smtp/email');
+    assert.equal(result.sent, 1);
+    assert.deepEqual(sent[0].body.to.map(({email}) => email),
+      inbox === 'central@firma.dk' ? ['dispo@test.dk', 'central@firma.dk'] : ['dispo@test.dk']);
+    assert.equal(sent[0].body.attachment.length, 1);
+  }
 });

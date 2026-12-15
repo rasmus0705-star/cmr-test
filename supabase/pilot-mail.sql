@@ -68,7 +68,7 @@ begin
       join cmr_pilot.shipments s on s.id=c.shipment_id
       join cmr_pilot.trips t on t.id=s.trip_id
      where c.id=(p_args ->> 'p_id')::uuid and c.status='pending'
-       and c.kind='cmr' and cardinality(c.files)=1
+       and c.kind in ('cmr','nosig') and cardinality(c.files)=1
        and t.trip_no=p_args ->> 'trip' and s.loading_ref=p_args ->> 'ref'
        and t.dispo_email=p_args ->> 'recipient'
        and c.recipients=array[p_args ->> 'recipient']
