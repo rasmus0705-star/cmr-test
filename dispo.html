@@ -348,7 +348,9 @@
       '<div><dt>Trækker / trailer</dt><dd>' + (plate(t.truck) || '–') + (t.trailer ? ' / ' + plate(t.trailer) : '') + (t.otherId ? ' / ' + plate(t.otherId) : '') + '</dd></div>' +
       '<div><dt>Rutemail fra Diver</dt><dd>' + dTime(t.receivedAt) + (t.km ? ' · ' + Number(t.km).toLocaleString('da-DK') + ' km' : '') +
       '<div class="mute small">fra ' + esc(t.dispoEmail || '?') + (t.haulerEmail ? ' · til ' + esc(t.haulerEmail) : '') + '</div></dd></div>' +
-      '<div><dt>CMR sendes til</dt><dd id="rcpt">' + esc((t.recipients || []).join(', ') || '–') + ' <button class="link" id="rcpt-edit">Ret</button></dd></div></dl>';
+      '<div><dt>CMR sendes til</dt><dd id="rcpt">' +
+      (C.SENDER_ONLY_CMR ? esc(t.dispoEmail || '–') :
+        esc((t.recipients || []).join(', ') || '–') + ' <button class="link" id="rcpt-edit">Ret</button>') + '</dd></div></dl>';
     if (!t.driver) {
       var al = APP + 'assign.html?l=' + t.linkToken;
       html += '<p class="small" style="margin:14px 0 0">Link til "Hvem kører?": <span class="mono">' + esc(al) + '</span> <button class="link" data-copy="' + esc(al) + '">Kopiér</button></p>';
@@ -433,7 +435,7 @@
     $('#lock').onclick = async function () { await act(function () { return rpc('set_trip_lock', { p_trip_id: t.id, p_locked: !t.locked }); }, t.locked ? 'Turen er låst op' : 'Turen er låst'); reload(); };
     $$('[data-copy]').forEach(function (b) { b.onclick = function () { copy(b.dataset.copy); }; });
 
-    $('#rcpt-edit').onclick = function () { $('#rcpt-card').classList.remove('hide'); $('#rcpt-t').focus(); };
+    if ($('#rcpt-edit')) $('#rcpt-edit').onclick = function () { $('#rcpt-card').classList.remove('hide'); $('#rcpt-t').focus(); };
     $('#rcpt-x').onclick = function () { $('#rcpt-card').classList.add('hide'); };
     $('#rcpt-save').onclick = async function () {
       var list = $('#rcpt-t').value.split(/[\s,;]+/).map(function (x) { return x.trim(); }).filter(Boolean);
@@ -488,9 +490,14 @@
     $$('[data-resend]').forEach(function (b) {
       b.onclick = async function () {
         var d = findDoc(t, b.dataset.resend);
-        var to = window.prompt('Send igen til (adskil med komma):', (t.recipients || d.recipients).join(', '));
-        if (to === null) return;
-        var list = to.split(/[\s,;]+/).filter(Boolean);
+        var list = [];
+        if (C.SENDER_ONLY_CMR) {
+          if (!window.confirm('Send CMR igen til ' + t.dispoEmail + '?')) return;
+        } else {
+          var to = window.prompt('Send igen til (adskil med komma):', (t.recipients || d.recipients).join(', '));
+          if (to === null) return;
+          list = to.split(/[\s,;]+/).filter(Boolean);
+        }
         await act(function () { return rpc('resend_cmr', { p_cmr_id: d.id, p_recipients: list.length ? list : null }); }, 'Sendes igen om et øjeblik');
         reload();
       };

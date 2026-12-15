@@ -5,5 +5,6 @@ window.CMR_CONFIG = {
   APP_URL: 'https://rasmus0705-star.github.io/cmr-test/',
   BUCKET: 'cmr-pilot',
   RPC_PREFIX: 'cmr_pilot_',
+  SENDER_ONLY_CMR: true,
   AUTH_STORAGE_KEY: 'cmr-pilot-auth'
 };

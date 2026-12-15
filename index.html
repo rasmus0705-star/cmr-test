@@ -236,6 +236,7 @@ const KEY='cmr-proto-v1';
 const addressPattern=/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/;
 const startUrl=new URL(location.href);
 const demoMode=startUrl.searchParams.get('demo')==='1'||(!CMR.configured&&!startUrl.searchParams.has('t'));
+const senderOnlyCmr=!demoMode&&Boolean(window.CMR_CONFIG?.SENDER_ONLY_CMR);
 function localGet(key){try{return localStorage.getItem(key)}catch{return null}}
 function localSet(key,value){try{localStorage.setItem(key,value)}catch{}}
 const validToken=value=>typeof value==='string'&&/^[a-f0-9]{32,64}$/i.test(value);
@@ -307,7 +308,7 @@ function contactIndex(email,name){
 }
 function newDraft(kind,t,s){
   const tr=trip(t);
-  const to=new Set(demoMode?[tr.dispo]:tr.recipients
+  const to=new Set(demoMode?[tr.dispo]:(senderOnlyCmr?[tr.dispoEmail]:tr.recipients)
     .map(email=>contactIndex(email)).filter(i=>i>=0));
   return {kind,rs:[],cur:null,photos:[],reason:null,note:'',to,gps:null,pos:null,queued:false,names:[],
     shipmentId:tr.stops[s].shipmentId, deliveredAt:new Date().toISOString()};
@@ -586,9 +587,9 @@ return {to,subj,body:b.join('\n')}};
 V.send=()=>{const t=T(),tr=trip(view.t),s=tr.stops[view.s],m=mail(),ns=draft.kind==='nosig',imgs=ns?draft.photos:draft.rs.map(r=>r.url);
 return `${bar(ns?'nosig':'review')}${offl()}<h1 class="h">${esc(ns?t.nosig:t.send+' CMR')}</h1>
 <p class="sub">${esc(t.trip)} ${esc(tr.id)} · ${esc(t.stop)} ${esc(stopPosition(tr,tr.stops[view.s],view.s))} · ${esc(s.city)}</p>
-<h2>${esc(t.to)}</h2><div class="rc">${S.contacts.map((c,i)=>`<button class="${draft.to.has(i)?'on':''}" data-act="rc" data-i="${i}" aria-pressed="${draft.to.has(i)}"><b>${esc(c.n)}</b><small>${esc(c.r?c.r+' · ':'')}${esc(c.e)}</small></button>`).join('')}</div>
+<h2>${esc(t.to)}</h2>${senderOnlyCmr?`<p class="sub">${esc(tr.dispoEmail||"—")}</p>`:`<div class="rc">${S.contacts.map((c,i)=>`<button class="${draft.to.has(i)?'on':''}" data-act="rc" data-i="${i}" aria-pressed="${draft.to.has(i)}"><b>${esc(c.n)}</b><small>${esc(c.r?c.r+' · ':'')}${esc(c.e)}</small></button>`).join('')}</div>
 <form class="addr" id="addf" novalidate><input class="in" id="ne" type="email" inputmode="email" autocomplete="email" placeholder="${esc(t.addto)}" aria-label="${esc(t.addto)}"><button class="btn sec sm" type="submit">${ic('plus')} ${esc(t.add)}</button></form>
-<p class="err" id="err" hidden>${esc(t.badmail)}</p>
+<p class="err" id="err" hidden>${esc(t.badmail)}</p>`}
 <h2>${esc(t.note)}</h2><textarea id="note" class="ta" rows="2">${esc(draft.note)}</textarea>
 <div class="mail"><div class="mh"><small>Til</small><span id="mto">${esc(m.to||'—')}</span><small>Emne</small><b>${esc(m.subj)}</b></div><pre id="mbody">${esc(m.body)}</pre><div class="att">${imgs.map(u=>`<img src="${u}" alt="">`).join('')}</div></div>
 <div class="foot"><button class="btn pri" id="sendb" data-act="send" ${draft.to.size?'':'disabled'}>${ic('send')} ${esc(t.send)}</button></div>`};

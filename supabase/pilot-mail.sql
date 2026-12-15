@@ -9,6 +9,37 @@ create unique index if not exists cmr_pilot_shipment_mail_claim
   on cmr_pilot.trip_log (trip_id, (details ->> 'loading_ref'))
   where action = 'pilot_mail_shipment_claimed';
 
+create or replace function cmr_pilot.keep_order_sender()
+returns trigger language plpgsql
+set search_path = pg_catalog, cmr_pilot, pg_temp as $$
+begin
+  new.dispo_email := coalesce(old.dispo_email, new.dispo_email);
+  return new;
+end $$;
+
+create or replace trigger keep_order_sender
+  before update of dispo_email on cmr_pilot.trips
+  for each row execute function cmr_pilot.keep_order_sender();
+
+create or replace function cmr_pilot.cmr_to_order_sender()
+returns trigger language plpgsql
+set search_path = pg_catalog, cmr_pilot, pg_temp as $$
+declare sender text;
+begin
+  select t.dispo_email into sender
+    from cmr_pilot.shipments s join cmr_pilot.trips t on t.id=s.trip_id
+   where s.id=new.shipment_id;
+  if sender is null then raise exception 'Ordren mangler en afsenderadresse'; end if;
+  new.recipients := array[sender];
+  return new;
+end $$;
+
+create or replace trigger cmr_to_order_sender
+  before insert or update of recipients on cmr_pilot.cmr_docs
+  for each row execute function cmr_pilot.cmr_to_order_sender();
+
+revoke all on function cmr_pilot.keep_order_sender(), cmr_pilot.cmr_to_order_sender() from public, anon, authenticated;
+
 create or replace function public.cmr_pilot_worker_rpc(p_action text, p_args jsonb)
 returns jsonb language plpgsql security definer
 set search_path = pg_catalog, cmr_pilot, pg_temp as $$
