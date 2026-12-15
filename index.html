@@ -351,7 +351,7 @@ function applyDriverData(){
 }
 
 function canUpdateDriverView(){
-  return isOverview(view.n)||view.n==='access'||view.n==='trip';
+  return isOverview(view.n)||view.n==='access'||view.n==='trip'||view.n==='done';
 }
 
 function renderDriverData(){
@@ -410,10 +410,9 @@ const describeGoods=goods=>goods?[goods.qty==null?'':[goods.qty,goods.unit].filt
 
 const isOverview=n=>n==='home'||n==='trips';
 const finished=s=>s.st==='sent'||s.st==='closed';
-const sentToServer=s=>finished(s)||(!demoMode&&s.st==='queued');
 const queueText={
-  da:['Venter på net','Sendt – på vej','Lukket af dispo','Udbakke','Kunne ikke sende','Prøv igen','Slet','Slet denne indsendelse fra telefonen?'],
-  en:['Waiting for connection','Submitted – delivery pending','Closed by dispatch','Outbox','Could not submit','Retry','Delete','Delete this submission from the phone?'],
+  da:['Venter på net','PDF modtaget · mail i kø','Lukket af dispo','Udbakke','Kunne ikke sende','Prøv igen','Slet','Slet denne indsendelse fra telefonen?'],
+  en:['Waiting for connection','PDF received · email queued','Closed by dispatch','Outbox','Could not submit','Retry','Delete','Delete this submission from the phone?'],
   pl:['Oczekuje na połączenie','Przesłano – oczekuje na wysyłkę','Zamknięte przez dyspozytora','Skrzynka nadawcza','Nie udało się wysłać','Spróbuj ponownie','Usuń','Usunąć zgłoszenie z telefonu?'],
   lt:['Laukiama ryšio','Pateikta – laukiama išsiuntimo','Uždarė dispečeris','Siunčiamieji','Nepavyko išsiųsti','Bandyti dar kartą','Ištrinti','Ištrinti pateikimą iš telefono?'],
   lv:['Gaida savienojumu','Iesniegts – gaida nosūtīšanu','Dispečers slēdza','Izsūtne','Neizdevās nosūtīt','Mēģināt vēlreiz','Dzēst','Dzēst iesniegumu no tālruņa?'],
@@ -487,7 +486,7 @@ function groupCards(items){
   }).join('');
 }
 const card=tr=>{
-  const n=tr.stops.filter(sentToServer).length;
+  const n=tr.stops.filter(s=>s.st==='sent').length;
   const next=tr.stops.find(s=>s.st==='open');
   const progress=O().progress.replace('{sent}',n).replace('{total}',tr.stops.length);
   return `<button class="card" data-act="trip" data-t="${esc(tr.id)}">
@@ -500,7 +499,7 @@ const card=tr=>{
 V.home=()=>{
   const t=T(),stops=openStops();
   const missing=stops.filter(needsCmr);
-  const queued=stops.filter(({s})=>demoMode?s.st==='queued':s.st==='waiting');
+  const queued=stops.filter(({s})=>s.st==='queued'||(!demoMode&&s.st==='waiting'));
   const next=stops.find(({s})=>s.st==='open'&&s.d!=null&&!needsCmr({s}));
   return `${top()}${offl()}<h1 class="overview-title">${esc(t.missing)}</h1>
     ${!demoMode?`<button class="btn sec sm overview-refresh" data-act="refresh">${esc(O().refresh)}</button>${outboxStatus()}`:''}
@@ -594,8 +593,36 @@ return `${bar(ns?'nosig':'review')}${offl()}<h1 class="h">${esc(ns?t.nosig:t.sen
 <div class="mail"><div class="mh"><small>Til</small><span id="mto">${esc(m.to||'—')}</span><small>Emne</small><b>${esc(m.subj)}</b></div><pre id="mbody">${esc(m.body)}</pre><div class="att">${imgs.map(u=>`<img src="${u}" alt="">`).join('')}</div></div>
 <div class="foot"><button class="btn pri" id="sendb" data-act="send" ${draft.to.size?'':'disabled'}>${ic('send')} ${esc(t.send)}</button></div>`};
 
-V.done=()=>{const t=T(),q=draft.queued;
-return `<div class="donev"><span class="big ${q?'q':''}">${ic(q?'clock':'chk',48)}</span><h1 class="h">${esc(q?(demoMode?t.queued:queueLabels().waiting):t.sent)}</h1><p>${esc(q?(demoMode?t.queuedtxt:queueLabels().outbox):t.sentto+': '+draft.names.join(', '))}</p>${demoMode?`<small class="proto">Prototype – der er ikke sendt nogen mail.</small>`:''}<button class="btn pri" data-act="go" data-v="${overview}">${esc(overview==='home'?t.missing:t.back)}</button></div>`};
+V.done=()=>{
+  const t=T(),label=queueLabels();
+  let title,detail,sent;
+  if(demoMode){
+    sent=!draft.queued;
+    title=sent?t.sent:t.queued;
+    detail=sent?t.sentto+': '+draft.names.join(', '):t.queuedtxt;
+  }else{
+    const stop=S.trips.flatMap(tr=>tr.stops).find(s=>s.shipmentId===draft.shipmentId);
+    const job=localQueue.get(draft.shipmentId);
+    sent=stop?.st==='sent';
+    if(sent){
+      title=t.sent;
+    }else if(stop?.st==='closed'){
+      title=label.closed;
+    }else if(draft.uploaded||stop?.st==='queued'){
+      title=label.queued;
+    }else if(job?.state==='failed'){
+      title=label.failed;
+      detail=job.error||label.outbox;
+    }else{
+      title=S.online?t.sending:label.waiting;
+      detail=label.outbox;
+    }
+  }
+  return `<div class="donev"><span class="big ${sent?'':'q'}">${ic(sent?'chk':'clock',48)}</span>
+    <h1 class="h">${esc(title)}</h1>${detail?`<p>${esc(detail)}</p>`:''}
+    ${demoMode?`<small class="proto">Prototype – der er ikke sendt nogen mail.</small>`:''}
+    <button class="btn pri" data-act="go" data-v="${overview}">${esc(overview==='home'?t.missing:t.back)}</button></div>`;
+};
 
 V.nosig=()=>{const t=T(),tr=trip(view.t),s=tr.stops[view.s];
 return `${bar('', 'returnstop')}<h1 class="h">${esc(t.nosig)}</h1><p class="sub">${esc(t.trip)} ${esc(tr.id)} · ${esc(t.stop)} ${esc(stopPosition(tr,tr.stops[view.s],view.s))} · ${esc(s.city)}</p><p class="lead">${esc(t.nosigtxt)}</p>
@@ -820,7 +847,13 @@ if(demoMode){
     go('access');
   });
   CMR.on('queue',()=>{void refreshQueue()});
-  CMR.on('sent',()=>{void refreshDriver()});
+  CMR.on('sent',submission=>{
+    if(draft?.shipmentId===submission.shipmentId){
+      draft.uploaded=true;
+      if(view.n==='done')R();
+    }
+    void refreshDriver();
+  });
   async function startDriver(){
     if(token&&CMR.configured){
       remoteData=CMR.cached();
