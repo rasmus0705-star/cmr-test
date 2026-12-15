@@ -129,25 +129,34 @@ export async function sendPendingCmr(env, limit = 5) {
 }
 
 async function sendPilotTestCmr(env) {
-  const {PILOT_ONE_SHOT_TRIP:trip, PILOT_ONE_SHOT_REF:ref, PILOT_MAIL_TO:recipient} = env;
-  if (!env.PILOT_GATEWAY_URL || !trip || !ref || !recipient) return {found:0,sent:0};
+  const {PILOT_ONE_SHOT_TRIP:trip, PILOT_ONE_SHOT_REF:referenceList, PILOT_MAIL_TO:recipient} = env;
+  const references = new Set(String(referenceList || '').split(',').map(ref => ref.trim()).filter(Boolean));
+  if (!env.PILOT_GATEWAY_URL || !trip || !references.size || !recipient) return {found:0,sent:0};
 
   const db = supabase(env);
   const documents = await db.rpc('pending_cmr', {p_limit:10});
-  const candidates = documents.filter(c => c.trip.no === trip && c.shipment.loading_ref === ref &&
-    c.kind === 'cmr' && c.files.length === 1 && c.files[0].endsWith('.pdf') &&
-    c.recipients.length === 1 && c.recipients[0] === recipient);
-  if (candidates.length !== 1) return {found:0,sent:0};
+  let sent = 0;
+  for (const ref of references) {
+    const candidates = documents.filter(c => c.trip.no === trip && c.shipment.loading_ref === ref);
+    if (candidates.length !== 1) continue;
 
-  const [document] = candidates;
-  const urls = await db.signedUrls(document.files);
-  const claimed = await db.rpc('claim_test_cmr', {p_id:document.id,trip,ref,recipient});
-  if (!claimed) return {found:0,sent:0};
+    const [document] = candidates;
+    if (document.kind !== 'cmr' || document.files.length !== 1 || !document.files[0].endsWith('.pdf') ||
+        document.recipients.length !== 1 || document.recipients[0] !== recipient) continue;
+    try {
+      const urls = await db.signedUrls(document.files);
+      const claimed = await db.rpc('claim_test_cmr', {p_id:document.id,trip,ref,recipient});
+      if (!claimed) continue;
 
-  // Keep the claim if delivery is ambiguous so the schedule cannot send a duplicate.
-  await sendMail({...env, MAIL_MODE:'cloudflare'}, buildCmrMail(document, urls));
-  await db.rpc('mark_cmr_sent', {p_id:document.id,p_ok:true});
-  return {found:1,sent:1};
+      // Keep the claim if delivery is ambiguous so the schedule cannot send a duplicate.
+      await sendMail({...env, MAIL_MODE:'cloudflare'}, buildCmrMail(document, urls));
+      await db.rpc('mark_cmr_sent', {p_id:document.id,p_ok:true});
+      sent++;
+    } catch (error) {
+      console.error('Pilot CMR send failed', document.id, error.code || error.name);
+    }
+  }
+  return {found:sent,sent};
 }
 
 export async function flushOutbox(env, limit = 10) {
