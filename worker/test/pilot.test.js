@@ -55,8 +55,9 @@ test('scoped gateway rejects anonymous and unsupported operations before contact
 
 test('Cloudflare pilot includes PDF bytes and sends only to the configured test recipient', async t => {
   const bytes=new TextEncoder().encode('%PDF-1.4 fixture');
-  t.mock.method(globalThis,'fetch',async url=>{
+  t.mock.method(globalThis,'fetch',async (url,options)=>{
     assert.equal(url,'https://pilot.example/signed-file');
+    assert.equal(options.redirect,'manual');
     return new Response(bytes);
   });
   let message;

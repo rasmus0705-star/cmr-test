@@ -14,7 +14,7 @@ export async function sendMail(env, { to, subject, text, replyTo, attachments })
     const files = [];
     let total = 0;
     for (const attachment of attachments || []) {
-      const response = await fetch(attachment.url, {signal:AbortSignal.timeout(10000),redirect:'error'});
+      const response = await fetch(attachment.url, {signal:AbortSignal.timeout(10000),redirect:'manual'});
       if(!response.ok) throw new Error('CMR attachment unavailable');
       const content = await response.arrayBuffer();
       total += content.byteLength;
