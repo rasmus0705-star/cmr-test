@@ -86,3 +86,47 @@ test('pilot Email Routing trusts only the first Cloudflare authentication field'
   assert.equal((await check(failing, passing)).reason, 'dmarc');
   assert.equal((await check(passing, failing)).status, 'not_route');
 });
+test('pilot schedule claims and sends only the selected CMR while the other queues stay held', async t => {
+  const recipient = 'verified@example.com';
+  const selected = {
+    id:'selected',kind:'cmr',trip:{no:'test-trip'},shipment:{loading_ref:'test-ref'},
+    stop:{city:'Randers'},recipients:[recipient],files:['private/one.pdf'],created_at:'2026-12-15T12:00:00Z',
+  };
+  const unrelated = {...selected,id:'unrelated',shipment:{loading_ref:'other-ref'}};
+  const calls = [];
+  let claimed = false;
+  t.mock.method(globalThis,'fetch',async (url,options)=>{
+    if(url==='https://pilot.example/one.pdf') return new Response('%PDF-test');
+    const {action,args}=JSON.parse(options.body);
+    calls.push(action);
+    switch(action){
+    case 'pending_cmr': return Response.json([unrelated,selected]);
+    case 'sign_pending_files':
+      assert.deepEqual(args.paths,selected.files);
+      return Response.json(['https://pilot.example/one.pdf']);
+    case 'claim_test_cmr': {
+      assert.deepEqual(args,{p_id:selected.id,trip:'test-trip',ref:'test-ref',recipient});
+      const acquired=!claimed;
+      claimed=true;
+      return Response.json(acquired);
+    }
+    case 'mark_cmr_sent':
+      assert.deepEqual(args,{p_id:selected.id,p_ok:true});
+      return Response.json(null);
+    default: throw Error('Unexpected separate queue operation: '+action);
+    }
+  });
+  const messages = [];
+  const env = {
+    MAIL_MODE:'hold',PILOT_GATEWAY_URL:'https://pilot.example/gateway',PILOT_GATEWAY_TOKEN:'test',
+    PILOT_ONE_SHOT_TRIP:'test-trip',PILOT_ONE_SHOT_REF:'test-ref',PILOT_MAIL_TO:recipient,
+    MAIL_FROM:'sender@example.com',PILOT_EMAIL:{send:async message=>{messages.push(message)}},
+  };
+  const tick = ()=>runSchedule(env,new Date('2026-12-15T06:35:00Z'));
+  const runs=await Promise.all([tick(),tick()]);
+  assert.equal(runs.reduce((total,run)=>total+run.cmr.sent,0),1);
+  assert.equal(messages.length,1);
+  assert.equal(messages[0].to,recipient);
+  assert.equal(messages[0].attachments.length,1);
+  assert.equal(calls.filter(action=>action==='mark_cmr_sent').length,1);
+});

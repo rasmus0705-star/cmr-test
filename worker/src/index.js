@@ -128,6 +128,28 @@ export async function sendPendingCmr(env, limit = 5) {
   return { found: list.length, sent };
 }
 
+async function sendPilotTestCmr(env) {
+  const {PILOT_ONE_SHOT_TRIP:trip, PILOT_ONE_SHOT_REF:ref, PILOT_MAIL_TO:recipient} = env;
+  if (!env.PILOT_GATEWAY_URL || !trip || !ref || !recipient) return {found:0,sent:0};
+
+  const db = supabase(env);
+  const documents = await db.rpc('pending_cmr', {p_limit:10});
+  const candidates = documents.filter(c => c.trip.no === trip && c.shipment.loading_ref === ref &&
+    c.kind === 'cmr' && c.files.length === 1 && c.files[0].endsWith('.pdf') &&
+    c.recipients.length === 1 && c.recipients[0] === recipient);
+  if (candidates.length !== 1) return {found:0,sent:0};
+
+  const [document] = candidates;
+  const urls = await db.signedUrls(document.files);
+  const claimed = await db.rpc('claim_test_cmr', {p_id:document.id,trip,ref,recipient});
+  if (!claimed) return {found:0,sent:0};
+
+  // Keep the claim if delivery is ambiguous so the schedule cannot send a duplicate.
+  await sendMail({...env, MAIL_MODE:'cloudflare'}, buildCmrMail(document, urls));
+  await db.rpc('mark_cmr_sent', {p_id:document.id,p_ok:true});
+  return {found:1,sent:1};
+}
+
 export async function flushOutbox(env, limit = 10) {
   if (env.MAIL_MODE === 'hold') return { found: 0, sent: 0 };
   const db = supabase(env);
@@ -174,7 +196,7 @@ export async function runSchedule(env, date) {
   const t = localClock(date);
   const out = {};
   const weekday = !['Sat', 'Sun'].includes(t.weekday);
-  out.cmr = await sendPendingCmr(env, 5);
+  out.cmr = env.MAIL_MODE === 'hold' ? await sendPilotTestCmr(env) : await sendPendingCmr(env, 5);
   if (env.MAIL_MODE !== 'hold' && weekday && t.hour === 7 && t.minute >= 30) {        // 07:30–07:59, højst én oversigt pr. disponent pr. dag
     out.digest = await supabase(env).rpc('queue_digest', { p_app_url: appUrl(env), p_tz: TZ });
   }

@@ -2,6 +2,9 @@
 begin;
 set local lock_timeout = '2s';
 
+create unique index if not exists cmr_pilot_one_shot_claim
+  on cmr_pilot.trip_log (trip_id) where action = 'pilot_mail_claimed';
+
 create or replace function public.cmr_pilot_worker_rpc(p_action text, p_args jsonb)
 returns jsonb language plpgsql security definer
 set search_path = pg_catalog, cmr_pilot, pg_temp as $$
@@ -22,6 +25,19 @@ begin
     return null;
   when 'pending_cmr' then
     return cmr_pilot.pending_cmr(least(10,greatest(1,coalesce((p_args ->> 'p_limit')::int,5))));
+  when 'claim_test_cmr' then
+    insert into cmr_pilot.trip_log(trip_id,actor,action,details)
+    select s.trip_id,'system','pilot_mail_claimed',jsonb_build_object('cmr_id',c.id)
+      from cmr_pilot.cmr_docs c
+      join cmr_pilot.shipments s on s.id=c.shipment_id
+      join cmr_pilot.trips t on t.id=s.trip_id
+     where c.id=(p_args ->> 'p_id')::uuid and c.status='pending'
+       and c.kind='cmr' and cardinality(c.files)=1
+       and t.trip_no=p_args ->> 'trip' and s.loading_ref=p_args ->> 'ref'
+       and c.recipients=array[p_args ->> 'recipient']
+    on conflict (trip_id) where action = 'pilot_mail_claimed' do nothing
+    returning 'true'::jsonb into result;
+    return coalesce(result,'false'::jsonb);
   when 'mark_cmr_sent' then
     perform cmr_pilot.mark_cmr_sent((p_args ->> 'p_id')::uuid,
       (p_args ->> 'p_ok')::boolean, left(p_args ->> 'p_error',500));
