@@ -593,6 +593,8 @@ return `${bar(ns?'nosig':'review')}${offl()}<h1 class="h">${esc(ns?t.nosig:t.sen
 <div class="mail"><div class="mh"><small>Til</small><span id="mto">${esc(m.to||'—')}</span><small>Emne</small><b>${esc(m.subj)}</b></div><pre id="mbody">${esc(m.body)}</pre><div class="att">${imgs.map(u=>`<img src="${u}" alt="">`).join('')}</div></div>
 <div class="foot"><button class="btn pri" id="sendb" data-act="send" ${draft.to.size?'':'disabled'}>${ic('send')} ${esc(t.send)}</button></div>`};
 
+const draftShipment=()=>S.trips.flatMap(tr=>tr.stops).find(s=>s.shipmentId===draft?.shipmentId);
+
 V.done=()=>{
   const t=T(),label=queueLabels();
   let title,detail,sent;
@@ -601,7 +603,7 @@ V.done=()=>{
     title=sent?t.sent:t.queued;
     detail=sent?t.sentto+': '+draft.names.join(', '):t.queuedtxt;
   }else{
-    const stop=S.trips.flatMap(tr=>tr.stops).find(s=>s.shipmentId===draft.shipmentId);
+    const stop=draftShipment();
     const job=localQueue.get(draft.shipmentId);
     sent=stop?.st==='sent';
     if(sent){
@@ -746,6 +748,12 @@ demo.querySelector('#dNet').innerHTML=S.online?'<b>Online</b> · tryk for at gå
 demo.querySelector('#dLog').innerHTML=S.log.length?S.log.map(l=>`<li>${esc(l)}</li>`).join(''):'<li>Ingen endnu</li>'}
 
 /* ---------- navigation ---------- */
+let sentReturnTimer;
+
+function returnAfterSent(){
+  if(demoMode||view.n!=='done'||draftShipment()?.st!=='sent'||sentReturnTimer!==undefined)return;
+  sentReturnTimer=setTimeout(()=>go('home'),1800);
+}
 function R(reset){
   const y=scr.scrollTop;
   scr.className=isOverview(view.n)?'overview':view.n==='scan'||view.n==='review'?'full':'';
@@ -757,8 +765,11 @@ function R(reset){
   renderOverviewNav();
   scr.scrollTop=reset?0:y;
   if(view.n==='scan')cam();
+  returnAfterSent();
 }
 function go(n,o){
+  clearTimeout(sentReturnTimer);
+  sentReturnTimer=undefined;
   if(view.n==='scan'&&n!=='scan')stopCam();
   if(isOverview(n)){overview=n;if(!demoMode)applyDriverData()}
   view=Object.assign({},view,o||{},{n});
@@ -866,7 +877,10 @@ if(demoMode){
   addEventListener('online',()=>{S.online=true;void drainOutbox();void refreshDriver()});
   addEventListener('offline',()=>{S.online=false;if(canUpdateDriverView())R()});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden){void drainOutbox();void refreshDriver()}});
-  setInterval(()=>{if(!document.hidden)void refreshDriver()},60000);
+  setInterval(()=>{if(!document.hidden&&view.n!=='done')void refreshDriver()},60000);
+  setInterval(()=>{
+    if(!document.hidden&&view.n==='done'&&navigator.onLine&&sentReturnTimer===undefined)void refreshDriver();
+  },5000);
 }
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
