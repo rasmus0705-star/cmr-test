@@ -90,10 +90,11 @@ test('pilot Email Routing trusts only the first Cloudflare authentication field'
 test('pilot schedule claims and sends only the selected CMRs while the other queues stay held', async t => {
   const recipient = 'verified@example.com';
   const selected = {
-    id:'selected',kind:'cmr',trip:{no:'test-trip'},shipment:{loading_ref:'test-ref'},
+    id:'selected',kind:'cmr',trip:{no:'test-trip',dispo_email:recipient},shipment:{loading_ref:'test-ref'},
     stop:{city:'Randers'},recipients:[recipient],files:['private/one.pdf'],created_at:'2026-12-15T12:00:00Z',
   };
   const unrelated = {...selected,id:'unrelated',shipment:{loading_ref:'other-ref'}};
+  const redirected = {...selected,id:'redirected',shipment:{loading_ref:'redirected-ref'},recipients:['other@example.com']};
   const second = {...selected,id:'second',shipment:{loading_ref:'second-ref'},files:['private/two.pdf']};
   const calls = [];
   const claims = new Set();
@@ -102,7 +103,7 @@ test('pilot schedule claims and sends only the selected CMRs while the other que
     const {action,args}=JSON.parse(options.body);
     calls.push(action);
     switch(action){
-    case 'pending_cmr': return Response.json([unrelated,selected,second]);
+    case 'pending_cmr': return Response.json([unrelated,selected,second,redirected]);
     case 'sign_pending_files':
       assert.ok([selected.files[0],second.files[0]].includes(args.paths[0]));
       return Response.json(['https://pilot.example/'+args.paths[0].split('/').pop()]);
@@ -123,7 +124,8 @@ test('pilot schedule claims and sends only the selected CMRs while the other que
   const messages = [];
   const env = {
     MAIL_MODE:'hold',PILOT_GATEWAY_URL:'https://pilot.example/gateway',PILOT_GATEWAY_TOKEN:'test',
-    PILOT_ONE_SHOT_TRIP:'test-trip',PILOT_ONE_SHOT_REF:'test-ref,second-ref',PILOT_MAIL_TO:recipient,
+    PILOT_ONE_SHOT_TRIP:'test-trip',PILOT_ONE_SHOT_REF:'test-ref,second-ref,redirected-ref',
+    ALLOWED_SENDERS:'other@example.com, '+recipient,PILOT_MAIL_TO:'old-fixed@example.com',
     MAIL_FROM:'sender@example.com',PILOT_EMAIL:{send:async message=>{messages.push(message)}},
   };
   const tick = ()=>runSchedule(env,new Date('2026-12-15T06:35:00Z'));

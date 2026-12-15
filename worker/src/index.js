@@ -129,9 +129,10 @@ export async function sendPendingCmr(env, limit = 5) {
 }
 
 async function sendPilotTestCmr(env) {
-  const {PILOT_ONE_SHOT_TRIP:trip, PILOT_ONE_SHOT_REF:referenceList, PILOT_MAIL_TO:recipient} = env;
+  const {PILOT_ONE_SHOT_TRIP:trip, PILOT_ONE_SHOT_REF:referenceList} = env;
   const references = new Set(String(referenceList || '').split(',').map(ref => ref.trim()).filter(Boolean));
-  if (!env.PILOT_GATEWAY_URL || !trip || !references.size || !recipient) return {found:0,sent:0};
+  const approvedSenders = new Set(String(env.ALLOWED_SENDERS || '').toLowerCase().split(',').map(email => email.trim()).filter(email => /^[^@]+@[^@]+$/.test(email)));
+  if (!env.PILOT_GATEWAY_URL || !trip || !references.size || !approvedSenders.size) return {found:0,sent:0};
 
   const db = supabase(env);
   const documents = await db.rpc('pending_cmr', {p_limit:10});
@@ -141,7 +142,9 @@ async function sendPilotTestCmr(env) {
     if (candidates.length !== 1) continue;
 
     const [document] = candidates;
-    if (document.kind !== 'cmr' || document.files.length !== 1 || !document.files[0].endsWith('.pdf') ||
+    const recipient = document.trip.dispo_email;
+    if (!approvedSenders.has(recipient) ||
+        document.kind !== 'cmr' || document.files.length !== 1 || !document.files[0].endsWith('.pdf') ||
         document.recipients.length !== 1 || document.recipients[0] !== recipient) continue;
     try {
       const urls = await db.signedUrls(document.files);
@@ -149,7 +152,7 @@ async function sendPilotTestCmr(env) {
       if (!claimed) continue;
 
       // Keep the claim if delivery is ambiguous so the schedule cannot send a duplicate.
-      await sendMail({...env, MAIL_MODE:'cloudflare'}, buildCmrMail(document, urls));
+      await sendMail({...env, MAIL_MODE:'cloudflare', PILOT_MAIL_TO:recipient}, buildCmrMail(document, urls));
       await db.rpc('mark_cmr_sent', {p_id:document.id,p_ok:true});
       sent++;
     } catch (error) {

@@ -39,6 +39,7 @@ begin
      where c.id=(p_args ->> 'p_id')::uuid and c.status='pending'
        and c.kind='cmr' and cardinality(c.files)=1
        and t.trip_no=p_args ->> 'trip' and s.loading_ref=p_args ->> 'ref'
+       and t.dispo_email=p_args ->> 'recipient'
        and c.recipients=array[p_args ->> 'recipient']
        and not exists (select 1 from cmr_pilot.trip_log l where l.trip_id=s.trip_id and l.action='pilot_mail_claimed')
     on conflict (trip_id, (details ->> 'loading_ref'))
