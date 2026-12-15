@@ -748,11 +748,13 @@ demo.querySelector('#dNet').innerHTML=S.online?'<b>Online</b> · tryk for at gå
 demo.querySelector('#dLog').innerHTML=S.log.length?S.log.map(l=>`<li>${esc(l)}</li>`).join(''):'<li>Ingen endnu</li>'}
 
 /* ---------- navigation ---------- */
-let sentReturnTimer;
+let uploadReturnTimer;
 
-function returnAfterSent(){
-  if(demoMode||view.n!=='done'||draftShipment()?.st!=='sent'||sentReturnTimer!==undefined)return;
-  sentReturnTimer=setTimeout(()=>go('home'),1800);
+function returnAfterUpload(){
+  if(demoMode||view.n!=='done'||!draft||uploadReturnTimer!==undefined)return;
+  const status=draftShipment()?.st;
+  if(!draft.uploaded&&status!=='queued'&&status!=='sent')return;
+  uploadReturnTimer=setTimeout(()=>go('home'),1800);
 }
 function R(reset){
   const y=scr.scrollTop;
@@ -765,11 +767,11 @@ function R(reset){
   renderOverviewNav();
   scr.scrollTop=reset?0:y;
   if(view.n==='scan')cam();
-  returnAfterSent();
+  returnAfterUpload();
 }
 function go(n,o){
-  clearTimeout(sentReturnTimer);
-  sentReturnTimer=undefined;
+  clearTimeout(uploadReturnTimer);
+  uploadReturnTimer=undefined;
   if(view.n==='scan'&&n!=='scan')stopCam();
   if(isOverview(n)){overview=n;if(!demoMode)applyDriverData()}
   view=Object.assign({},view,o||{},{n});
@@ -879,7 +881,7 @@ if(demoMode){
   document.addEventListener('visibilitychange',()=>{if(!document.hidden){void drainOutbox();void refreshDriver()}});
   setInterval(()=>{if(!document.hidden&&view.n!=='done')void refreshDriver()},60000);
   setInterval(()=>{
-    if(!document.hidden&&view.n==='done'&&navigator.onLine&&sentReturnTimer===undefined)void refreshDriver();
+    if(!document.hidden&&view.n==='done'&&navigator.onLine&&uploadReturnTimer===undefined)void refreshDriver();
   },5000);
 }
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
