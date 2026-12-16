@@ -19,9 +19,9 @@ export function supabase(env) {
   return {
     rpc: (fn, args = {}) => req('/rest/v1/rpc/' + fn, { method: 'POST', body: JSON.stringify(args) }),
     driverName: async id => (await req('/rest/v1/drivers?select=name&id=eq.' + encodeURIComponent(id)))[0]?.name,
-    enqueueIngestConfirmation: ({to,subject,body}) =>
+    enqueueIngestConfirmation: ({to,subject,body}, orgId) =>
       req('/rest/v1/mail_outbox', { method:'POST', headers:{prefer:'return=minimal'},
-        body:JSON.stringify([{kind:'ingest_ok',to_emails:[to],subject,body}]) }),
+        body:JSON.stringify([{org_id:orgId,kind:'ingest_ok',to_emails:[to],subject,body}]) }),
 
     // Signerede links til filer i bucket "cmr" (Brevo henter vedhæftningerne selv)
     async signedUrls(paths, expiresIn = 86400) {
@@ -54,7 +54,7 @@ function pilotGateway(env) {
   return {
     rpc,
     driverName:id=>rpc('driver_name',{id}),
-    enqueueIngestConfirmation:message=>rpc('ingest_confirmation',message),
+    enqueueIngestConfirmation:(message,orgId)=>rpc('ingest_confirmation',{...message,org_id:orgId}),
     signedUrls:paths=>rpc('sign_pending_files',{paths}),
   };
 }

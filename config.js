@@ -6,5 +6,6 @@ window.CMR_CONFIG = {
   BUCKET: 'cmr-pilot',
   RPC_PREFIX: 'cmr_pilot_',
   SENDER_ONLY_CMR: true,
+  MICROSOFT_LOGIN: false,
   AUTH_STORAGE_KEY: 'cmr-pilot-auth'
 };

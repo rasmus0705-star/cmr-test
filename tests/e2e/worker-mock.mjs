@@ -62,7 +62,7 @@ http.createServer(async (req, res) => {
       return send(res, 200, r.rows);
     }
     if (url.pathname === '/rest/v1/mail_outbox' && req.method === 'POST') {
-      for (const row of [].concat(json)) await pool.query('insert into mail_outbox (kind, to_emails, subject, body) values ($1,$2,$3,$4)', [row.kind, row.to_emails, row.subject, row.body]);
+      for (const row of [].concat(json)) await pool.query('insert into mail_outbox (org_id, kind, to_emails, subject, body) values ($1,$2,$3,$4,$5)', [row.org_id || null, row.kind, row.to_emails, row.subject, row.body]);
       return send(res, 201);
     }
     if (url.pathname === '/rest/v1/drivers' && req.method === 'GET') {

@@ -1,12 +1,13 @@
 // Udgående mail via Brevo (gratis 300/dag, EU, databehandleraftale i vilkårene).
 // MAIL_MODE=log skriver kun mails til loggen (brug det, før Brevo er sat op).
 
-export async function sendMail(env, { to, subject, text, replyTo, attachments }) {
+export async function sendMail(env, { to, subject, text, replyTo, attachments, fromName }) {
   const recipients = [...new Set((to || []).map((e) => String(e).trim().toLowerCase()).filter(Boolean))];
   if (!recipients.length) throw new Error('Ingen modtagere');
 
   if ((env.MAIL_MODE || 'brevo') === 'log') {
-    console.log('MAIL (log)', { recipients: recipients.length, attachments: (attachments || []).length });
+    console.log('MAIL (log)', JSON.stringify({ to: recipients, fromName, subject, replyTo, attachments: (attachments || []).map((a) => a.name) }));
+    console.log(text);
     return { mode: 'log' };
   }
   if (env.MAIL_MODE === 'cloudflare') {
@@ -30,7 +31,7 @@ export async function sendMail(env, { to, subject, text, replyTo, attachments })
   if (!env.BREVO_API_KEY || !env.MAIL_FROM) throw new Error('BREVO_API_KEY eller MAIL_FROM mangler');
 
   const body = {
-    sender: { email: env.MAIL_FROM, name: env.MAIL_FROM_NAME || 'CMR-appen' },
+    sender: { email: env.MAIL_FROM, name: fromName || env.MAIL_FROM_NAME || 'CMR-appen' },
     to: recipients.map((email) => ({ email })),
     subject,
     textContent: text,
@@ -129,5 +130,8 @@ export function buildCmrMail(c, signedUrls) {
     return { url: signedUrls[i], name: `${base}${c.files.length > 1 ? '_' + (i + 1) : ''}.${ext}` };
   });
 
-  return { to: c.recipients, subject, text: lines.join('\n').replace(/\n{3,}/g, '\n\n'), replyTo: t.dispo_email || undefined, attachments };
+  const org = c.org || {};
+  return { to: c.recipients, subject, text: lines.join('\n').replace(/\n{3,}/g, '\n\n'), attachments,
+           replyTo: t.dispo_email || org.reply_to || undefined,
+           fromName: org.from_name || (org.name ? `CMR · ${org.name}` : undefined) };
 }

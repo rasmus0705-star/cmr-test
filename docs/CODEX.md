@@ -1,18 +1,33 @@
-# Opgaver til Codex
+# Opgaver til Codex – opgradering fra v1.1 til v1.2
 
-Kopiér én opgave ad gangen. Opgave 1 og 2 er integreret i dette repository. Opgave 3–5 kræver opsætning af testtjenester.
+Kopiér én opgave ad gangen. Koden er færdig og testet. Ny installation fra bunden: følg `OPSAETNING.md` i stedet.
 
-## Opgave 1 · Læg pakken ind i repoet
-> Læg mapperne `parser/`, `supabase/`, `worker/`, `tests/`, `docs/` fra pakken ind i repoet. Kopiér indholdet af `web/` til roden af GitHub Pages-sitet (ved siden af index.html): `config.js`, `js/cmr-api.js`, `js/cmr-pdf.js`, `dispo.html`, `assign.html`. Overskriv ikke PWA'ens egne filer. Tilføj `node_modules/`, `.dev.vars`, `.wrangler/`, `tests/e2e/out/` og `tests/e2e/site/` til `.gitignore`. Kør `node parser/diverParser.test.js` og `cd worker && npm install && npm test`.
+## Den kørende CMR-pilot
 
-## Opgave 2 · Kobl PWA til rigtige data
-> Følg `docs/INTEGRATION.md`. Erstat demo-data med `CMR.load()`, scan/send med `CMRPDF.fromImages` + `CMR.submit`, vis udbakken, og ret service workeren, så den kun håndterer GET på eget domæne. Behold demo-data under `?demo=1`. Fjern jsPDF. Hæv VERSION i sw.js. Gå tjeklisten i afsnit 7 igennem.
+Piloten bruger skemaet `cmr_pilot` i Rom-sniffers Supabase-projekt og en særskilt Storage-bucket. Kør de nummererede standardfiler på et dedikeret CMR-projekt. Til piloten genererer `node supabase/render-pilot-v12.mjs` en særskilt, samlet transaktion, der beholder pilotens eksisterende API-adresser og begrænser PDF-filer til det valgte firma.
 
-## Opgave 3 · Supabase
-> Følg `docs/OPSAETNING.md` afsnit 1. Kør `supabase/schema.sql` og `supabase/storage.sql` i SQL Editor. Opret dispo-bruger og indsæt den i `dispatchers`. Udfyld `config.js` med URL og publishable key. Secret key må kun ligge som Worker-hemmelighed.
+Efter migreringen skal testfirmaets indgående adresse og afsenderliste sættes i pilotskemaet. Deploy derefter den opdaterede Edge Function `cmr-pilot-mail` og Workeren med `PILOT_ORGS=1`. Pilotens automatiske afsendelse og sletning skal fortsat styres via pilotens særskilte konfiguration. `/health?deep=1` kan kontrolleres uden at sende mails.
 
-## Opgave 4 · Brevo og Cloudflare
-> Følg `docs/OPSAETNING.md` afsnit 2–4. Tilføj Brevos DNS-poster for `cmr.beersniffer.dk` i Cloudflare. Ret `[vars]` i `worker/wrangler.toml`, sæt hemmeligheder med `wrangler secret put`, deploy med `MAIL_MODE = "log"`. Skift Email Routing-reglen for `cmr-test@beersniffer.dk` fra Gmail til Workeren `cmr-worker`. Behold Gmail som bekræftet modtager (bruges af `FORWARD_TO`). Test med `/health` og `POST /ingest` (afsnit 6.1).
+## Opgave 1 · Opdatér repoet
+> Opdatér repoet med v1.2-pakken:
+> - Erstat `supabase/schema.sql` og `supabase/storage.sql` med mappen `supabase/migrations/` (samme indhold + ny v1.2-fil) og tilføj `supabase/migrate.sh` og `supabase/test/`.
+> - Erstat `worker/src/*`, `worker/test/*` og `worker/package.json`. I `worker/wrangler.toml`: behold vores egne værdier, men tilføj/ret `ADMIN_EMAIL` og fjern `CONFIRM_INGEST`, `FILE_DAYS`, `TRIP_DAYS`, `RAW_DAYS`, `DRIVER_DAYS` (de står nu pr. firma i databasen).
+> - Erstat `dispo.html`, `assign.html`, `js/cmr-api.js`, `js/cmr-pdf.js` i Pages-roden. I `config.js`: behold vores værdier og tilføj `MICROSOFT_LOGIN: false`.
+> - Erstat `tests/` og `docs/`.
+> Kør `node parser/diverParser.test.js` og `cd worker && npm install && npm test`.
 
-## Opgave 5 · Slå mail til og test hele vejen
-> Sæt `MAIL_MODE = "brevo"` og deploy. Gå testplanen i `docs/OPSAETNING.md` afsnit 6 igennem og noter, hvad der ikke virker.
+## Opgave 2 · Opgradér databasen
+> Kør `supabase/migrations/20261215000000_v1_2_orgs_usage.sql` i Supabase SQL Editor (kun den fil – de to første er kørt i v1.1). Giv derefter firmaet navn og adresse:
+> ```sql
+> update orgs set name = 'Testspeditør', slug = 'test', inbound_address = 'cmr-test@beersniffer.dk' where slug = 'standard';
+> select email, role from dispatchers;   -- eksisterende disponenter er nu administratorer
+> ```
+
+## Opgave 3 · Deploy Workeren
+> `cd worker && npx wrangler deploy`. Tjek `https://cmr-worker.<konto>.workers.dev/health?deep=1` (skal give `"ok": true`). Opret evt. et gratis tjek hos UptimeRobot på samme adresse.
+
+## Opgave 4 · Indstillinger og test
+> Log ind på `dispo.html` → **Indstillinger**: indsæt godkendte afsendere (samme som `ALLOWED_SENDERS` i dag), evt. en kopi-modtager og slettefrister. Send en fiktiv rutemail til `cmr-test@beersniffer.dk` → kvittering med firmanavn som afsender. Scan en test-CMR → mailen har kopi til kopi-modtageren. **Forbrug** viser tallene for måneden.
+
+## Opgave 5 · Firmanavn i chauffør-appen (lille)
+> `CMR.load()` returnerer nu `data.org.name`. Vis det diskret i toppen af PWA'en (fx under logoet), så chaufføren kan se, hvilken speditør han kører for.

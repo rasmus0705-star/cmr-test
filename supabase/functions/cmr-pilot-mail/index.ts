@@ -1,6 +1,6 @@
 const actions = new Set([
   'ingest_trip', 'queue_who_drives', 'driver_name', 'ingest_confirmation',
-  'pending_cmr', 'claim_test_cmr', 'mark_cmr_sent', 'pending_mail', 'mark_mail_sent', 'queue_digest',
+  'org_for_inbound', 'health', 'pending_cmr', 'claim_test_cmr', 'mark_cmr_sent', 'pending_mail', 'mark_mail_sent', 'queue_digest',
 ]);
 
 const encoder = new TextEncoder();

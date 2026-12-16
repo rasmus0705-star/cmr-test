@@ -14,14 +14,11 @@ fs.writeFileSync('out-'+n+'.json',JSON.stringify(parseDiver(h.replace(/^Subject:
 $P -c "drop schema if exists public cascade; create schema public; grant all on schema public to current_user;"
 $P -f $ROOT/supabase/test/stubs.sql
 $P -c "grant usage on schema public to anon, authenticated, service_role"
-$P -f $ROOT/supabase/schema.sql
-$P -f $ROOT/supabase/storage.sql
+for f in $ROOT/supabase/migrations/*.sql; do $P -f "$f"; done
 $P -v trip1="$(cat out-trip1.json)" -v trip2="$(cat out-trip2.json)" -v trip3="$(cat out-trip3.json)" -f seed.sql >/dev/null
 rm -f out-trip*.json
 
-rm -rf site && mkdir site
-cp "$ROOT"/{index.html,dispo.html,assign.html,manifest.webmanifest,sw.js,icon-192.png,icon-512.png,apple-touch-icon.png} site/
-cp -r "$ROOT/js" site/
+rm -rf site && mkdir site && cp -r $ROOT/web/* site/
 echo "window.CMR_CONFIG = { SUPABASE_URL: 'http://127.0.0.1:9998', SUPABASE_ANON_KEY: 'sb_publishable_test', APP_URL: 'http://127.0.0.1:8080/', BUCKET: 'cmr' };" > site/config.js
 echo '<!doctype html><meta charset="utf-8"><script src="config.js"></script><script src="js/cmr-api.js"></script><script src="js/cmr-pdf.js"></script><body>driver test</body>' > site/driver-test.html
 

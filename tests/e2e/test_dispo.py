@@ -24,6 +24,8 @@ with sync_playwright() as p:
     pg.goto('http://127.0.0.1:8080/dispo.html#oversigt'); pg.reload()
     pg.wait_for_selector('h1:has-text("mangler CMR")')
     ok(pg.inner_text('#me') == 'Mette Lund', 'logget ind som Mette Lund')
+    ok('Holm Spedition' in pg.inner_text('#org') and pg.is_visible('nav a[href="#indstillinger"]') and pg.is_visible('#orgsel'),
+       'firmanavn, admin-menu og firmaskift vises')
     ok(pg.locator('.card.panel').count() == 2, '2 ture uden chauffør vises')
     pg.screenshot(path=OUT + '/s-overview.png', full_page=True)
     t1 = sql("select id from trips where trip_no='26I99990001'")
@@ -38,6 +40,7 @@ with sync_playwright() as p:
     pg.wait_for_selector('h1:has-text("Tur 26I99990003")')
     pg.screenshot(path=OUT + '/s-trip.png', full_page=True)
     ok(pg.locator('.doc').count() == 2, '2 CMR-dokumenter vises')
+    ok('altid kopi til arkiv@holm.dk' in pg.inner_text('#rcpt'), 'firmaets faste kopi-modtager vises på turen')
     # ret dato på stop 2
     stop2 = sql(f"select id from stops where trip_id='{t2}' and seq=2")
     pg.click(f'[data-date="{stop2}"]'); pg.fill('td input[type=date]', '2026-12-20'); pg.click('td button.btn.sm:has-text("Gem")')
@@ -94,6 +97,33 @@ with sync_playwright() as p:
     pg.click(f'[data-deact="{gid}"]'); pg.wait_for_selector(f'[data-del="{gid}"]')
     pg.click(f'[data-del="{gid}"]'); pg.wait_for_timeout(600)
     ok(sql(f"select count(*) from drivers where id='{gid}'") == '0', 'deaktiveret og slettet')
+
+    # indstillinger og brugere
+    pg.goto('http://127.0.0.1:8080/dispo.html#indstillinger'); pg.wait_for_selector('#s-save')
+    pg.fill('#s-allowed', 'dispo@test.dk\n@holm.dk'); pg.fill('#s-cc', 'arkiv@holm.dk\nbogholderi@holm.dk'); pg.fill('#s-file', '14')
+    pg.uncheck('#s-confirm'); pg.click('#s-save'); pg.wait_for_timeout(800)
+    ok(sql("select array_to_string(allowed_senders, ',')||'|'||array_to_string(cc_recipients, ',')||'|'||file_days||'|'||confirm_ingest from orgs where slug='holm'")
+       == '@holm.dk,dispo@test.dk|arkiv@holm.dk,bogholderi@holm.dk|14|false', 'indstillinger gemt')
+    pg.fill('#s-cc', 'ikke-en-mail'); pg.click('#s-save'); pg.wait_for_selector('#toast.err')
+    ok('Ugyldig mail' in pg.inner_text('#toast'), 'ugyldig mail afvises i indstillinger')
+    pg.goto('http://127.0.0.1:8080/dispo.html#oversigt'); pg.goto('http://127.0.0.1:8080/dispo.html#indstillinger'); pg.wait_for_selector('#m-add')
+    pg.fill('#m-email', 'Medarb@Holm.dk'); pg.fill('#m-name', 'Medarbejder'); pg.click('#m-add')
+    pg.wait_for_selector('text=medarb@holm.dk')
+    ok(sql("select role from dispatchers where email='medarb@holm.dk'") == 'dispatcher', 'bruger tilføjet som disponent')
+    pg.screenshot(path=OUT + '/s-settings.png', full_page=True)
+    # forbrug
+    pg.goto('http://127.0.0.1:8080/dispo.html#forbrug'); pg.wait_for_selector('#csv')
+    ok(pg.locator('.card table tr').count() == 2 and '3' in pg.inner_text('.card table'), 'forbrug pr. måned vises')
+    with pg.expect_download() as dl: pg.click('#csv')
+    csvtxt = open(dl.value.path(), encoding='utf-8-sig').read()
+    ok(csvtxt.startswith('maaned;ture;sendinger_med_cmr'), 'forbrug kan hentes som CSV')
+    pg.screenshot(path=OUT + '/s-usage.png', full_page=True)
+    # skift firma
+    pg.select_option('#orgsel', '00000000-0000-0000-0000-0000000000f2'); pg.wait_for_selector('#org:has-text("Nord Spedition")')
+    ok(not pg.is_visible('nav a[href="#indstillinger"]'), 'i Nord Spedition er Mette disponent (ingen admin-menu)')
+    pg.goto('http://127.0.0.1:8080/dispo.html#ture'); pg.wait_for_selector('#tl .empty')
+    ok(True, 'Nord Spedition ser ingen af Holms ture')
+    pg.select_option('#orgsel', sql("select id from orgs where slug='holm'")); pg.wait_for_selector('#org:has-text("Holm Spedition")')
     ok(not errs, 'ingen JS-fejl ' + str(errs))
 
     # assign.html

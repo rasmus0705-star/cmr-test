@@ -41,6 +41,7 @@ if (token) {
 
 ```json
 {
+  "org": { "name": "Holm Spedition" },
   "driver": { "id": "…", "name": "Marek Nowak", "lang": "pl", "hauler": "Holm Transport" },
   "vehicleIds": [ { "id": "BC11AAA", "kind": "truck" }, { "id": "BC22AAA", "kind": "trailer" } ],
   "contacts": [ { "email": "kunde@firma.dk", "name": null } ],
@@ -61,6 +62,8 @@ if (token) {
 - Kun chaufførens egne sendinger er med. Flytter dispo en sending til en anden chauffør, forsvinder den ved næste `load()`.
 - Ture vises, så længe der er åbne sendinger, og 14 dage efter sidste ændring.
 - `recipients` er dispo's valg for turen (normalt dispo's egen mail).
+- Firmaets faste kopi-modtagere (fx arkiv) lægges på af serveren og vises ikke for chaufføren.
+- `org.name` er speditørens navn – vis det diskret i toppen.
 
 ## 4. Skærmene
 

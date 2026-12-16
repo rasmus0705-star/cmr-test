@@ -8,8 +8,9 @@ import { buildCmrMail, htmlToText, textToHtml } from '../src/mail.js';
 const fx = (n) => fs.readFileSync(new URL('./fixtures/' + n, import.meta.url));
 const env = {
   SUPABASE_URL: 'https://x.supabase.co', SUPABASE_SERVICE_KEY: 'sb_secret_x', APP_URL: 'https://a.github.io/cmr',
-  ALLOWED_SENDERS: 'dispo@test.dk, @firma.dk', INBOUND_ADDRESSES: 'cmr-test@beersniffer.dk', MAIL_MODE: 'log', CONFIRM_INGEST: '1',
+  ALLOWED_SENDERS: 'dispo@test.dk', INBOUND_ADDRESSES: 'cmr-test@beersniffer.dk', MAIL_MODE: 'log',
 };
+const ORG = { id: 'o1', slug: 'test', name: 'Test', allowedSenders: [], confirmIngest: true };
 
 // Fanger kald til Supabase og svarer som PostgREST
 function mockFetch(answers) {
@@ -28,6 +29,7 @@ const quiet = () => { const l = console.log; console.log = () => {}; return () =
 
 test('rutemail: parses, vognmand findes, sendes til ingest_trip', async () => {
   const calls = mockFetch({
+    'rpc/org_for_inbound': ORG,
     'rpc/ingest_trip': { trip_id: 't1', trip_no: '26I99990003', created: true, locked: false, driver_id: 'd1', assign_status: 'auto', shipments: 6 },
     drivers: [{ name: 'Chauffør A' }],
     mail_outbox: undefined,
@@ -39,15 +41,19 @@ test('rutemail: parses, vognmand findes, sendes til ingest_trip', async () => {
   assert.equal(ing.body.p.tripNo, '26I99990003');
   assert.equal(ing.body.p.shipments.length, 6);
   assert.equal(ing.body.p_dispo_email, 'dispo@test.dk');
+  assert.equal(ing.body.p_org_id, 'o1');
+  assert.equal(calls[0].body.p_address, 'cmr-test@beersniffer.dk', 'firmaet findes ud fra modtageradressen');
   assert.equal(ing.headers.apikey, 'sb_secret_x');
   assert.equal(ing.headers.authorization, undefined, 'ny nøgle sendes ikke som Bearer');
   const conf = calls.find((c) => c.path.endsWith('/mail_outbox'));
   assert.match(conf.body[0].subject, /modtaget · Chauffør A/);
+  assert.equal(conf.body[0].org_id, 'o1');
   assert.match(conf.body[0].body, /dispo\.html#tur-t1/);
 });
 
 test('ukendt reg.nr. → "Hvem kører?" i stedet for kvittering', async () => {
   const calls = mockFetch({
+    'rpc/org_for_inbound': ORG,
     'rpc/ingest_trip': { trip_id: 't2', trip_no: '26I99990001', created: true, locked: false, driver_id: null, assign_status: 'unassigned', asked_at: null },
     'rpc/queue_who_drives': true,
   });
@@ -57,8 +63,8 @@ test('ukendt reg.nr. → "Hvem kører?" i stedet for kvittering', async () => {
   assert.ok(!calls.some((c) => c.path.endsWith('/mail_outbox')));
 });
 
-test('videresendt mail (VS:) og domæne-regel i ALLOWED_SENDERS', async () => {
-  mockFetch({ 'rpc/ingest_trip': { trip_id: 't1', trip_no: '26I99990003', locked: true } });
+test('videresendt mail (VS:) og domæne-regel fra firmaets indstillinger', async () => {
+  mockFetch({ 'rpc/org_for_inbound': { ...ORG, allowedSenders: ['@firma.dk'] }, 'rpc/ingest_trip': { trip_id: 't1', trip_no: '26I99990003', locked: true } });
   const raw = fx('trip2-forwarded.eml').toString().replace('dispo@test.dk', 'anden@firma.dk');
   const r = await ingestRaw(env, Buffer.from(raw), { to: 'cmr-test@beersniffer.dk' });
   assert.equal(r.status, 'ok');
@@ -66,15 +72,17 @@ test('videresendt mail (VS:) og domæne-regel i ALLOWED_SENDERS', async () => {
   assert.equal(r.hauler, null);
 });
 
-test('fremmed afsender afvises, almindelig mail er ikke en rutemail', async () => {
-  const calls = mockFetch({});
+test('fremmed afsender afvises, almindelig mail er ikke en rutemail, ukendt adresse har intet firma', async () => {
+  const calls = mockFetch({ 'rpc/org_for_inbound': ORG });
   assert.equal((await ingestRaw(env, fx('spoof.eml'), {})).status, 'rejected');
   assert.equal((await ingestRaw(env, fx('not-route.eml'), {})).status, 'not_route');
-  assert.equal(calls.length, 0, 'ingen kald til databasen');
+  assert.ok(calls.every((c) => c.path.endsWith('/org_for_inbound')), 'intet gemt i databasen');
+  mockFetch({ 'rpc/org_for_inbound': null });
+  assert.equal((await ingestRaw(env, fx('trip2.eml'), { to: 'ukendt@x.dk' })).status, 'no_org');
 });
 
 test('email-handler: afvis og videresend', async () => {
-  mockFetch({});
+  mockFetch({ 'rpc/org_for_inbound': ORG });
   const msg = (file) => {
     const m = { from: 'x@y', to: 'cmr-test@beersniffer.dk', raw: new Response(fx(file)).body, rejected: null, forwarded: null };
     m.setReject = (r) => (m.rejected = r);
@@ -97,7 +105,9 @@ test('CMR-mail: emne, tekst, vedhæftninger, Reply-To', () => {
     stop: { seq: 3, name: 'MODTAGER 3', postal: 'DK-8000 AARHUS', city: 'AARHUS', date: '2026-12-15' },
     shipment: { loading_ref: 'TRO-000002', pickup_name: 'AFSENDER 2', pickup_city: 'GENT', goods: { qty: 2, unit: 'CLL', kg: 1251 } },
     driver: { name: 'Marek Ø', hauler: 'Vognmand 1' },
+    org: { name: 'Speditør A/S', from_name: null, reply_to: 'cmr@speditor.dk' },
   }, ['https://s/1', 'https://s/2']);
+  assert.equal(m.fromName, 'CMR · Speditør A/S');
   assert.equal(m.subject, 'UDEN UNDERSKRIFT · CMR 26I99990003 · Ref TRO-000002 · AARHUS');
   assert.equal(m.replyTo, 'dispo@test.dk');
   assert.deepEqual(m.attachments.map((a) => a.name), ['NOSIG_26I99990003_TRO-000002_1.pdf', 'NOSIG_26I99990003_TRO-000002_2.jpg']);
@@ -110,9 +120,13 @@ test('CMR-mail: emne, tekst, vedhæftninger, Reply-To', () => {
 test('tid i København og tidsplan', async () => {
   assert.deepEqual(localClock(new Date('2026-12-14T06:35:00Z')), { weekday: 'Mon', hour: 7, minute: 35 });
   assert.deepEqual(localClock(new Date('2026-07-01T05:35:00Z')), { weekday: 'Wed', hour: 7, minute: 35 }, 'sommertid');
-  const calls = mockFetch({ 'rpc/pending_cmr': [], 'rpc/pending_mail': [], 'rpc/queue_digest': 0 });
+  const calls = mockFetch({ 'rpc/pending_cmr': [], 'rpc/pending_mail': [], 'rpc/queue_digest': 0, 'rpc/queue_alerts': 0 });
   await runSchedule(env, new Date('2026-12-14T06:35:00Z'));
   assert.ok(calls.some((c) => c.path.endsWith('/queue_digest')), 'oversigt mandag 07:35');
+  assert.ok(!calls.some((c) => c.path.endsWith('/queue_alerts')));
+  calls.length = 0;
+  await runSchedule({ ...env, ADMIN_EMAIL: 'me@x.dk' }, new Date('2026-12-14T09:05:00Z'));
+  assert.equal(calls.find((c) => c.path.endsWith('/queue_alerts')).body.p_platform_email, 'me@x.dk', 'alarmer 10:05');
   calls.length = 0;
   await runSchedule(env, new Date('2026-12-19T06:35:00Z'));
   assert.ok(!calls.some((c) => c.path.endsWith('/queue_digest')), 'ingen oversigt lørdag');
@@ -143,4 +157,40 @@ test('company CMR goes to the route sender and optionally the shared inbox', asy
       inbox === 'central@firma.dk' ? ['dispo@test.dk', 'central@firma.dk'] : ['dispo@test.dk']);
     assert.equal(sent[0].body.attachment.length, 1);
   }
+});
+
+test('/health?deep=1 giver 503, når køen hænger', async () => {
+  mockFetch({ 'rpc/health': { db: 'ok', pendingCmr: 2, oldestPendingMinutes: 45, errors24h: 0 } });
+  const r = await worker.fetch(new Request('https://w/health?deep=1'), env);
+  assert.equal(r.status, 503);
+  mockFetch({ 'rpc/health': { db: 'ok', pendingCmr: 0, oldestPendingMinutes: null, errors24h: 0 } });
+  assert.equal((await worker.fetch(new Request('https://w/health?deep=1'), env)).status, 200);
+  assert.equal(await (await worker.fetch(new Request('https://w/health'), env)).text(), 'ok');
+});
+test('v1.2 CMR routing uses only the original sender and that organization’s copies', async () => {
+  const subject = {
+    id: 'cmr-2', kind: 'cmr', trip: { no: '26I99990001', dispo_email: 'employee@example.com' },
+    org: { cc_recipients: ['archive@example.com'] }, recipients: ['unrelated@example.com'],
+    files: ['private/test.pdf'], created_at: '2026-12-15T12:00:00Z',
+  };
+  const responses = {
+    'rpc/pending_cmr': [subject],
+    '/storage/v1/object/sign/cmr': [{ path: subject.files[0], signedURL: '/object/sign/cmr/fake' }],
+    '/v3/smtp/email': { messageId: 'message' },
+  };
+  const calls = mockFetch(responses);
+  const result = await sendPendingCmr({
+    ...env, MAIL_MODE: 'brevo', BREVO_API_KEY: 'test', MAIL_FROM: 'cmr@firma.dk',
+    CMR_SHARED_INBOX: 'other-company@example.com',
+  });
+  assert.equal(result.sent, 1);
+  assert.deepEqual(calls.find(call => call.path === '/v3/smtp/email').body.to.map(({email}) => email),
+    ['employee@example.com', 'archive@example.com']);
+
+  const logCalls = mockFetch(responses);
+  const restore = quiet();
+  try {
+    assert.equal((await sendPendingCmr(env)).sent, 0);
+    assert.ok(!logCalls.some(call => call.path.endsWith('/mark_cmr_sent')));
+  } finally { restore(); }
 });

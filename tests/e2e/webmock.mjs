@@ -89,7 +89,6 @@ http.createServer(async (req, res) => {
       const ok = (await asRole(w, 'select public.valid_driver_token($1) as ok', [path.split('/')[0]])).rows[0].ok;
       if (!ok) return send(res, 400, { statusCode: '403', error: 'Unauthorized', message: 'new row violates row-level security policy' });
       if (files.has(path)) return send(res, 400, { statusCode: '409', error: 'Duplicate', message: 'The resource already exists' });
-      await pool.query("insert into storage.objects(bucket_id,name) values ('cmr',$1)", [path]);
       files.set(path, { type: req.headers['content-type'], data: raw });
       return send(res, 200, { Key: 'cmr/' + path, Id: path });
     }

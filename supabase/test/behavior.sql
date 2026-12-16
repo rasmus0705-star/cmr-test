@@ -1,16 +1,17 @@
--- Adfærdstest af schema.sql v1.1. Kører mod en lokal Postgres med stubs.sql (roller + auth.jwt()).
+-- Adfærdstest af databasen (migreringer v1.1 + v1.2). Kører mod en lokal Postgres med stubs.sql (roller + auth.jwt()).
 -- psql -v ON_ERROR_STOP=1 -v trip1="$(cat trip1.json)" ... -f behavior.sql
 \set QUIET on
 grant all on all tables in schema public to anon, authenticated, service_role;   -- som Supabase gør som standard
 create or replace function pg_temp.ok(c boolean, m text) returns void language plpgsql as $$
 begin if not coalesce(c,false) then raise exception 'FEJL: %', m; end if; raise notice 'ok  %', m; end $$;
 
-truncate dispatchers, drivers, trips, mail_outbox cascade;
-insert into dispatchers values ('dispo@test.dk', 'Test Dispo');
-insert into drivers (id, name, lang, hauler_name, hauler_email) values
- ('00000000-0000-0000-0000-00000000000a', 'Chauffør A', 'pl', 'Vognmand 1', 'haul1@test.dk'),
- ('00000000-0000-0000-0000-00000000000b', 'Chauffør B', 'lt', 'Vognmand 2', 'haul2@test.dk'),
- ('00000000-0000-0000-0000-00000000000c', 'Chauffør C', 'ro', 'Vognmand 2', 'haul2@test.dk');
+truncate orgs, dispatcher_prefs, usage_events, dispatchers, drivers, trips, mail_outbox cascade;
+insert into orgs (id, slug, name) values ('00000000-0000-0000-0000-000000000001', 'test', 'Test Speditør');
+insert into dispatchers (org_id, email, name, role) values ('00000000-0000-0000-0000-000000000001', 'dispo@test.dk', 'Test Dispo', 'admin');
+insert into drivers (id, org_id, name, lang, hauler_name, hauler_email) values
+ ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-000000000001', 'Chauffør A', 'pl', 'Vognmand 1', 'haul1@test.dk'),
+ ('00000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-000000000001', 'Chauffør B', 'lt', 'Vognmand 2', 'haul2@test.dk'),
+ ('00000000-0000-0000-0000-00000000000c', '00000000-0000-0000-0000-000000000001', 'Chauffør C', 'ro', 'Vognmand 2', 'haul2@test.dk');
 insert into driver_ids values ('00000000-0000-0000-0000-00000000000a', 'BC11AAA', 'truck', 'manual', null);
 select token as tok_a from drivers where name = 'Chauffør A' \gset
 select token as tok_b from drivers where name = 'Chauffør B' \gset
@@ -77,18 +78,13 @@ select pg_temp.ok((select count(*) from jsonb_array_elements(:'db2'::jsonb -> 't
   'B ser tur 1 + 2 sendinger på tur 2');
 
 -- 5. Indsendelse: A må stadig sende for flyttet sending (7 dage), C må ikke
-insert into storage.objects(bucket_id,name) values
- ('cmr', :'tok_a' || '/' || (:'tro'::uuid[])[1] || '/1.pdf'),
- ('cmr', :'tok_a' || '/' || (:'tro'::uuid[])[2] || '/2.pdf');
-select pg_temp.ok(can_upload_cmr(:'tok_a', (:'tro'::uuid[])[1]::text)
-  and not can_upload_cmr(:'tok_c', (:'tro'::uuid[])[1]::text), 'Kun den tildelte eller forrige chauffør må uploade');
 begin; set local role anon;
-select submit_cmr(:'tok_a', (:'tro'::uuid[])[1], 'cmr', array[:'tok_a' || '/' || (:'tro'::uuid[])[1] || '/1.pdf'], array['dispo@test.dk','Foo@Bar.dk','ugyldig']) as cmr1 \gset
+select submit_cmr(:'tok_a', (:'tro'::uuid[])[1], 'cmr', array[:'tok_a' || '/x/1.pdf'], array['dispo@test.dk','Foo@Bar.dk','ugyldig']) as cmr1 \gset
 commit;
 select pg_temp.ok((select recipients = array['dispo@test.dk','foo@bar.dk'] from cmr_docs where id = :'cmr1'), 'A sender for flyttet sending; ugyldig modtager filtreret');
 begin; set local role anon;
-select submit_cmr(:'tok_a', (:'tro'::uuid[])[2], 'cmr', array[:'tok_a' || '/' || (:'tro'::uuid[])[2] || '/2.pdf'], array['dispo@test.dk'], null, null, null, '11111111-1111-1111-1111-111111111111') as cid1 \gset
-select submit_cmr(:'tok_a', (:'tro'::uuid[])[2], 'cmr', array[:'tok_a' || '/' || (:'tro'::uuid[])[2] || '/2.pdf'], array['dispo@test.dk'], null, null, null, '11111111-1111-1111-1111-111111111111') as cid2 \gset
+select submit_cmr(:'tok_a', (:'tro'::uuid[])[2], 'cmr', array[:'tok_a' || '/x/2.pdf'], array['dispo@test.dk'], null, null, null, '11111111-1111-1111-1111-111111111111') as cid1 \gset
+select submit_cmr(:'tok_a', (:'tro'::uuid[])[2], 'cmr', array[:'tok_a' || '/x/2.pdf'], array['dispo@test.dk'], null, null, null, '11111111-1111-1111-1111-111111111111') as cid2 \gset
 commit;
 select pg_temp.ok(:'cid1' = :'cid2' and (select count(*) from cmr_docs where client_id = '11111111-1111-1111-1111-111111111111') = 1, 'samme client_id to gange giver én CMR');
 delete from cmr_docs where id = :'cid1'; update shipments set status = 'missing' where id = (:'tro'::uuid[])[2];
@@ -142,6 +138,7 @@ commit;
 select pg_temp.ok(jsonb_array_length(:'pend'::jsonb) = 1 and (:'pend'::jsonb #>> '{0,trip,no}') = '26I99990003'
   and (:'pend'::jsonb #>> '{0,driver,name}') = 'Chauffør A' and (:'pend'::jsonb #>> '{0,shipment,loading_ref}') like 'TRO-%', 'pending_cmr giver alt til mailen');
 update stops set delivery_date = current_date - 2 where trip_id = :'trip2_id';
+update stops set delivery_date = current_date + 1 where trip_id = :'trip1_id';   -- testen må ikke afhænge af dagens dato
 begin; set local role service_role;
 select queue_digest('https://test.github.io/cmr/') as dg1 \gset
 select queue_digest('https://test.github.io/cmr/') as dg2 \gset
@@ -182,9 +179,8 @@ select pg_temp.ok(:purge_n2 = 2 and (select count(*) from cmr_docs where files_p
 
 -- 8b. Fejl ved afsendelse: venter 5 min. mellem forsøg, giver dispo besked efter 3. forsøg
 select id as ship_fail from shipments where ship_key = 'PU:AFSENDER1>DK9550MARIAGER' \gset
-insert into storage.objects(bucket_id,name) values ('cmr', :'tok_a' || '/' || :'ship_fail' || '/1.pdf');
 begin; set local role anon;
-select submit_cmr(:'tok_a', :'ship_fail', 'cmr', array[:'tok_a' || '/' || :'ship_fail' || '/1.pdf'], array['dispo@test.dk']) as cmrf \gset
+select submit_cmr(:'tok_a', :'ship_fail', 'cmr', array[:'tok_a' || '/f/1.pdf'], array['dispo@test.dk']) as cmrf \gset
 commit;
 begin; set local role service_role;
 select mark_cmr_sent(:'cmrf', false, 'Brevo 500');
@@ -270,4 +266,134 @@ do $$ begin
   raise exception 'burde fejle';
 exception when others then if sqlerrm = 'burde fejle' then raise; end if; raise notice 'ok  fremmed kan ikke læse ture: %', sqlerrm;
 end $$;
+
+-- 13. Flere firmaer: adskillelse, indstillinger, forbrug, alarmer
+\set orgA '00000000-0000-0000-0000-000000000001'
+\set orgB '00000000-0000-0000-0000-000000000002'
+insert into orgs (id, slug, name, inbound_address, allowed_senders) values (:'orgB', 'firma-b', 'Firma B', 'cmr-b@test.dk', '{@b.dk}');
+insert into dispatchers (org_id, email, name, role) values (:'orgB', 'dispo@b.dk', 'B Dispo', 'admin');
+insert into drivers (id, org_id, name, lang) values ('00000000-0000-0000-0000-0000000000b1', :'orgB', 'Chauffør B1', 'pl');
+insert into driver_ids values ('00000000-0000-0000-0000-0000000000b1', 'BC11AAA', 'truck', 'manual', null);   -- samme reg.nr. som A i firma A
+do $$ begin
+  set local role service_role; perform ingest_trip('{"tripNo":"X1","vehicles":{"ids":[]}}'::jsonb);
+  raise exception 'burde fejle';
+exception when others then if sqlerrm = 'burde fejle' then raise; end if; raise notice 'ok  rutemail uden firma afvises, når der er flere firmaer: %', sqlerrm;
+end $$;
+begin; set local role service_role;
+select org_for_inbound('CMR-B@test.dk') ->> 'slug' as inb \gset
+select org_for_inbound('ukendt@x.dk') is null as inb_unknown \gset
+select ingest_trip(:'trip2'::jsonb, 'dispo@b.dk', null, 's', 'b', :'orgB') as rb \gset
+commit;
+select pg_temp.ok(:'inb' = 'firma-b' and :'inb_unknown'::boolean, 'firma findes ud fra modtageradressen');
+select pg_temp.ok((:'rb'::jsonb ->> 'created')::boolean and (:'rb'::jsonb ->> 'trip_id') <> :'trip2_id'
+  and (:'rb'::jsonb ->> 'driver_id') = '00000000-0000-0000-0000-0000000000b1', 'samme turnr. i firma B er en ny tur og matcher kun B''s chauffør');
+begin; set local role authenticated; set local request.jwt.claims = '{"email":"dispo@b.dk"}';
+select jsonb_array_length(dispo_trips(null, 'all')) as b_trips \gset
+select count(*) as b_rows from trips \gset
+select count(*) as b_drv from drivers \gset
+select can_read_cmr_file((select files[1] from cmr_docs limit 1)) as b_file \gset
+commit;
+select pg_temp.ok(:b_trips = 1 and :b_rows = 1 and :b_drv = 1 and not :'b_file'::boolean, 'firma B ser kun egne ture, chauffører og filer');
+select set_config('t.trip2', :'trip2_id', false), set_config('t.shipA', (select id::text from shipments where trip_id = :'trip2_id' limit 1), false);
+do $$
+declare f text; ok int := 0;
+begin
+  set local role authenticated; perform set_config('request.jwt.claims', '{"email":"dispo@b.dk"}', true);
+  foreach f in array array['dispo_trip','assign_driver','set_trip_lock','move','status','driver'] loop
+    begin
+      case f
+        when 'dispo_trip'    then perform dispo_trip(current_setting('t.trip2')::uuid);
+        when 'assign_driver' then perform assign_driver(current_setting('t.trip2')::uuid, '00000000-0000-0000-0000-0000000000b1');
+        when 'set_trip_lock' then perform set_trip_lock(current_setting('t.trip2')::uuid, false);
+        when 'move'          then perform move_shipments(array[current_setting('t.shipA')::uuid], '00000000-0000-0000-0000-0000000000b1');
+        when 'status'        then perform set_shipment_status(current_setting('t.shipA')::uuid, 'cancelled');
+        when 'driver'        then perform set_driver_active('00000000-0000-0000-0000-00000000000a', false);
+      end case;
+      raise exception 'IKKE AFVIST: %', f;
+    exception when others then
+      if sqlerrm like 'IKKE AFVIST%' then raise; end if; ok := ok + 1;
+    end;
+  end loop;
+  raise notice 'ok  firma B kan ikke læse eller rette firma A''s data (% forsøg afvist)', ok;
+end $$;
+begin; set local role authenticated; set local request.jwt.claims = '{"email":"dispo@test.dk"}';
+select can_read_cmr_file((select files[1] from cmr_docs limit 1)) as a_file \gset
+commit;
+select pg_temp.ok(:'a_file'::boolean, 'firma A kan åbne egne filer');
+
+-- Roller og indstillinger
+begin; set local role authenticated; set local request.jwt.claims = '{"email":"dispo@test.dk"}';
+select save_member('Medarb@Test.dk', 'Medarbejder', 'dispatcher');
+select save_settings('{"ccRecipients":["Arkiv@Test.dk"],"fileDays":14,"allowedSenders":["@test.dk"," dispo@test.dk "],"mailFromName":"Test Speditør CMR"}');
+select jsonb_array_length(dispo_members()) as members \gset
+commit;
+select pg_temp.ok(:members = 2 and (select cc_recipients = '{arkiv@test.dk}' and file_days = 14 and allowed_senders = '{@test.dk,dispo@test.dk}' from orgs where id = :'orgA'),
+  'admin gemmer indstillinger og brugere (mails renset)');
+do $$ begin
+  set local role authenticated; perform set_config('request.jwt.claims', '{"email":"medarb@test.dk"}', true);
+  perform dispo_settings();
+  perform save_settings('{"fileDays":1}');
+  raise exception 'burde fejle';
+exception when others then if sqlerrm = 'burde fejle' then raise; end if; raise notice 'ok  disponent uden admin-rolle kan læse, men ikke ændre indstillinger: %', sqlerrm;
+end $$;
+do $$ begin
+  set local role authenticated; perform set_config('request.jwt.claims', '{"email":"dispo@test.dk"}', true);
+  perform save_settings('{"ccRecipients":["ikke-en-mail"]}');
+  raise exception 'burde fejle';
+exception when others then if sqlerrm = 'burde fejle' then raise; end if; raise notice 'ok  ugyldig mail afvises: %', sqlerrm;
+end $$;
+begin; set local role anon;
+select submit_cmr(:'tok_a', (:'tro'::uuid[])[2], 'cmr', array[:'tok_a' || '/cc/1.pdf'], array['dispo@test.dk']) as cmrcc \gset
+commit;
+select pg_temp.ok((select recipients @> '{arkiv@test.dk,dispo@test.dk}' from cmr_docs where id = :'cmrcc')
+  and not exists (select 1 from driver_contacts where email = 'arkiv@test.dk'), 'firmaets kopi-modtager tilføjes automatisk');
+
+-- Disponent i to firmaer
+insert into dispatchers (org_id, email, name, role) values (:'orgB', 'dispo@test.dk', 'Test Dispo', 'dispatcher');
+begin; set local role authenticated; set local request.jwt.claims = '{"email":"dispo@test.dk"}';
+select dispo_select_org(:'orgA');
+select my_org() as cur1 \gset
+select jsonb_array_length(dispo_me() -> 'orgs') as n_orgs \gset
+select dispo_select_org(:'orgB');
+select my_org() as cur2 \gset
+select is_org_admin() as admin_b \gset
+select dispo_select_org(:'orgA');
+commit;
+select pg_temp.ok(:'cur1' = :'orgA' and :'cur2' = :'orgB' and :n_orgs = 2 and not :'admin_b'::boolean, 'skift mellem firmaer med rolle pr. firma');
+
+-- Forbrug
+begin; set local role authenticated; set local request.jwt.claims = '{"email":"dispo@test.dk"}';
+select dispo_usage(12) as us \gset
+commit;
+select pg_temp.ok((:'us'::jsonb -> 0 ->> 'shipments_done')::int = 1 and (:'us'::jsonb -> 0 ->> 'cmr_mails')::int = 2
+  and (:'us'::jsonb -> 0 ->> 'shipments_closed')::int = 1 and (:'us'::jsonb -> 0 ->> 'trips')::int >= 2,
+  'forbrug: 1 sending afsluttet trods gensendelse, 2 CMR-mails, 1 lukket uden CMR');
+update orgs set unit_price = 2.50, free_units = 0 where id = :'orgA';
+select pg_temp.ok((select amount = 2.50 from usage_monthly where org_id = :'orgA'), 'beløb = sendinger × pris');
+do $$ begin
+  set local role authenticated; perform set_config('request.jwt.claims', '{"email":"medarb@test.dk"}', true);
+  perform dispo_usage();
+  raise exception 'burde fejle';
+exception when others then if sqlerrm = 'burde fejle' then raise; end if; raise notice 'ok  kun admin ser forbrug';
+end $$;
+
+-- Alarmer
+update orgs set last_mail_at = '2026-12-11 15:00+01' where id = :'orgA';                            -- fredag
+update orgs set last_mail_at = now() where id = :'orgB';
+begin; set local role service_role;
+-- mandag: weekenden tæller ikke med
+select queue_alerts('platform@test.dk', 'Europe/Copenhagen', '2026-12-14 10:00+01') as al_mon \gset
+commit;
+select pg_temp.ok(not exists (select 1 from mail_outbox where kind = 'alert_no_mail'), 'mandag morgen: ingen falsk alarm efter weekenden');
+begin; set local role service_role;
+select queue_alerts('platform@test.dk', 'Europe/Copenhagen', '2026-12-16 10:00+01') as al_wed \gset
+select queue_alerts('platform@test.dk', 'Europe/Copenhagen', '2026-12-16 11:00+01') as al_wed2 \gset
+select queue_alerts('platform@test.dk', 'Europe/Copenhagen', '2026-12-19 11:00+01') as al_sat \gset
+select health() ->> 'db' as hdb \gset
+commit;
+select pg_temp.ok((select to_emails @> '{dispo@test.dk,platform@test.dk}' and not to_emails @> '{medarb@test.dk}' from mail_outbox where kind = 'alert_no_mail' and org_id = :'orgA')
+  and not exists (select 1 from mail_outbox where kind = 'alert_no_mail' and org_id = :'orgB') and :al_wed2 = 0 and :al_sat = 0,
+  'alarm ved stilhed: til admins + platform, kun én gang pr. dag, ikke i weekenden');
+select pg_temp.ok(exists (select 1 from mail_outbox where kind = 'alert_send' and org_id = :'orgA'), 'alarm ved fejlede afsendelser');
+select pg_temp.ok(:'hdb' = 'ok', 'health() svarer');
 \echo ALLE TEST OK

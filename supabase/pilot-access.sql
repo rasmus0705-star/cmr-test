@@ -25,6 +25,13 @@ begin
        and pg_catalog.obj_description(oid, 'pg_namespace') = 'CMR v1.1 pilot; isolated from existing project applications'
   ) then raise exception 'Expected private CMR pilot schema'; end if;
 
+  if to_regprocedure('cmr_pilot.my_org()') is not null then
+    dispatcher_calls := dispatcher_calls || array[
+      'can_read_cmr_file','dispo_select_org','dispo_settings','save_settings',
+      'dispo_members','save_member','remove_member','dispo_usage'
+    ];
+  end if;
+
   foreach rpc_name in array anonymous_calls || dispatcher_calls loop
     select p.oid, p.pronargs, p.provolatile, p.proargtypes into strict candidate
       from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace
@@ -74,8 +81,17 @@ create policy "CMR pilot upload" on storage.objects for insert to anon, authenti
     and public.cmr_pilot_can_upload_cmr((storage.foldername(name))[1], (storage.foldername(name))[2]));
 
 drop policy if exists "CMR pilot dispatcher read" on storage.objects;
-create policy "CMR pilot dispatcher read" on storage.objects for select to authenticated
-  using (bucket_id = 'cmr-pilot' and public.cmr_pilot_is_dispatcher());
+do $read_policy$
+begin
+  if to_regprocedure('public.cmr_pilot_can_read_cmr_file(text)') is not null then
+    create policy "CMR pilot dispatcher read" on storage.objects for select to authenticated
+      using (bucket_id = 'cmr-pilot' and public.cmr_pilot_can_read_cmr_file(name));
+  else
+    create policy "CMR pilot dispatcher read" on storage.objects for select to authenticated
+      using (bucket_id = 'cmr-pilot' and public.cmr_pilot_is_dispatcher());
+  end if;
+end
+$read_policy$;
 
 notify pgrst, 'reload schema';
 commit;

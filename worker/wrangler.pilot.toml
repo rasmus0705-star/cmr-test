@@ -18,6 +18,8 @@ name = "PILOT_EMAIL"
 APP_URL = "https://rasmus0705-star.github.io/cmr-test/"
 INBOUND_ADDRESSES = "cmr-test@beersniffer.dk"
 MAIL_MODE = "hold"
+# Enable after the isolated database migration and its gateway have been verified.
+PILOT_ORGS = "0"
 PILOT_ONE_SHOT_TRIP = "26I99999018"
 # Comma-separated loading references. Each approved shipment can send once.
 PILOT_ONE_SHOT_REF = "1000018,1000019"

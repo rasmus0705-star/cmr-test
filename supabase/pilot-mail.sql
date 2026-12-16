@@ -46,7 +46,16 @@ set search_path = pg_catalog, cmr_pilot, pg_temp as $$
 declare result jsonb;
 begin
   case p_action
+  when 'org_for_inbound' then
+    return cmr_pilot.org_for_inbound(p_args ->> 'p_address');
+  when 'health' then
+    return cmr_pilot.health();
   when 'ingest_trip' then
+    if p_args ->> 'p_org_id' is not null then
+      return cmr_pilot.ingest_trip(p_args -> 'p', p_args ->> 'p_dispo_email',
+        p_args ->> 'p_hauler_email', p_args ->> 'p_subject', p_args ->> 'p_body',
+        (p_args ->> 'p_org_id')::uuid);
+    end if;
     return cmr_pilot.ingest_trip(p_args -> 'p', p_args ->> 'p_dispo_email',
       p_args ->> 'p_hauler_email', p_args ->> 'p_subject', p_args ->> 'p_body');
   when 'queue_who_drives' then
@@ -55,8 +64,14 @@ begin
     select to_jsonb(d.name) into result from cmr_pilot.drivers d where d.id = (p_args ->> 'id')::uuid;
     return result;
   when 'ingest_confirmation' then
-    insert into cmr_pilot.mail_outbox(kind,to_emails,subject,body)
-    values ('ingest_ok', array[p_args ->> 'to'], left(p_args ->> 'subject',500), left(p_args ->> 'body',8000));
+    if p_args ->> 'org_id' is not null then
+      insert into cmr_pilot.mail_outbox(org_id,kind,to_emails,subject,body)
+      values ((p_args ->> 'org_id')::uuid, 'ingest_ok', array[p_args ->> 'to'],
+        left(p_args ->> 'subject',500), left(p_args ->> 'body',8000));
+    else
+      insert into cmr_pilot.mail_outbox(kind,to_emails,subject,body)
+      values ('ingest_ok', array[p_args ->> 'to'], left(p_args ->> 'subject',500), left(p_args ->> 'body',8000));
+    end if;
     return null;
   when 'pending_cmr' then
     return cmr_pilot.pending_cmr(least(10,greatest(1,coalesce((p_args ->> 'p_limit')::int,5))));
