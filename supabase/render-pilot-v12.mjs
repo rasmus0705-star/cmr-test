@@ -16,7 +16,7 @@ source = source.replace(originalFileCheck, `if exists (
     select 1 from unnest(p_files) as f(path)
      where f.path is null or split_part(f.path, '/', 1) <> p_token
        or split_part(f.path, '/', 2) <> p_shipment_id::text
-       or not exists (select 1 from storage.objects o where o.bucket_id='cmr-pilot' and o.name=f.path)
+       or not exists (select 1 from storage.objects as stored_object where stored_object.bucket_id='cmr-pilot' and stored_object.name=f.path)
   ) then raise exception 'Ugyldig filsti'; end if;`);
 
 const inside = script => script.replace(/^begin;\n/m, '').replace(/\ncommit;\s*$/, '\n');
